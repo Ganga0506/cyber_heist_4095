@@ -26,20 +26,7 @@
           <span>Climb the ranks</span>
         </div>
       </div>
-      <div className="welcome-city" aria-hidden="true">
-        <div className="city-moon" />
-        <div className="city-building building-1" />
-        <div className="city-building building-2" />
-        <div className="city-building building-3" />
-        <div className="city-building building-4" />
-        <div className="city-building building-5" />
-        <div className="city-grid" />
-        <div className="city-caption">
-          THE VAULT IS WAITING.
-          <br />
-          <span>YOUR STORY STARTS HERE.</span>
-        </div>
-      </div>
+      <div className="welcome-city" aria-hidden="true" />
     </section>
   );
 }

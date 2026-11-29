@@ -221,9 +221,10 @@ main:focus {
   background: #25321e;
 }
 .panel {
-  background: #141a24;
+  background: linear-gradient(165deg, #1a3571, #112651);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 14px;
+  box-shadow: 0 5px 0 #08163880;
 }
 .operation-banner {
   display: flex;
@@ -664,6 +665,28 @@ thead th:last-child {
   margin: 0;
   color: #d4e1c8;
 }
+.code-lesson textarea {
+  display: block;
+  width: 100%;
+  margin: 0.5rem 0 1rem;
+  padding: 0.75rem;
+  color: inherit;
+  background: #0b1220;
+  border: 1px solid #64748b;
+  border-radius: 0.5rem;
+  font: 1rem monospace;
+  resize: vertical;
+}
+.code-lesson .actions {
+  flex-wrap: wrap;
+}
+.code-lesson .evidence pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code-lesson + button {
+  margin-top: 1rem;
+}
 .puzzle-panel form {
   display: grid;
   gap: 12px;
@@ -1032,7 +1055,9 @@ footer {
 .lobby-shell {
   display: block;
   background:
-    radial-gradient(ellipse at 65% 20%, #17282b66, transparent 65%), #0b0e14;
+    radial-gradient(ellipse at 55% 8%, #284eac, transparent 65%),
+    repeating-linear-gradient(135deg, #3155a21c 0 2px, transparent 2px 44px),
+    #0c1b46;
 }
 .lobby-header {
   min-height: 88px;
@@ -1042,7 +1067,8 @@ footer {
   gap: 36px;
   justify-content: space-between;
   border-bottom: 1px solid var(--border);
-  background: #10151de8;
+  background: linear-gradient(180deg, #2246a5, #152d71);
+  box-shadow: inset 0 1px #729dff66, 0 4px #08173b;
 }
 .lobby-header nav {
   display: flex;
@@ -1072,15 +1098,39 @@ footer {
 .lobby-account button {
   font-size: 12px;
 }
+.coin-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38em;
+  color: #ffde80;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+.coin-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.05em;
+  height: 1.05em;
+  flex: 0 0 auto;
+  border: 1px solid #ffe5a0;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ffedac, #e9a639 65%, #b76b20);
+  box-shadow: inset 0 0 0 0.11em #b97726, 0 0.09em #6f401b;
+}
+.coin-icon::after {
+  content: "";
+  width: 0.34em;
+  height: 0.34em;
+  border: 1px solid #884d17;
+  background: #ffdc73;
+  transform: rotate(45deg);
+}
 .player-score {
-  color: var(--accent);
   font:
     700 18px Consolas,
     monospace;
-}
-.player-score small {
-  font-weight: 400;
-  font-size: 10px;
 }
 .player-name {
   font-size: 12px;
@@ -1231,7 +1281,7 @@ footer {
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  background: #141d25;
+  background: #142e6d;
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 16px 24px;
@@ -1251,10 +1301,10 @@ footer {
 }
 .world-map {
   position: relative;
-  border: 1px solid #3b5959;
+  border: 2px solid #517dcb;
   border-radius: 16px;
   overflow: hidden;
-  background: radial-gradient(ellipse at 45% 35%, #1d424a, #0d202e 70%);
+  background: radial-gradient(ellipse at 45% 35%, #2260a2, #142f73 75%);
   box-shadow: inset 0 0 80px #06131c;
 }
 .map-caption {
@@ -1758,4 +1808,300 @@ footer {
   .lobby-shell .auth-story h1 {
     font-size: 32px;
   }
+}
+
+/* Arcade-style mission cards and hint shop. */
+.lobby-shell .page-heading h1 {
+  font-weight: 900;
+  text-shadow: 0 3px #071637;
+}
+.puzzle-nav > button[aria-current] {
+  background: #2e57a5;
+  border-color: #82bbff;
+  color: #e9f7ff;
+}
+.puzzle-reward {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.35em 0.65em;
+  border: 1px solid #745936;
+  border-radius: 8px;
+  background: #182345;
+  color: #ffecaa;
+  font-size: 0.85rem;
+}
+.puzzle-track {
+  width: 100%;
+  display: block;
+  height: 0.6rem;
+  accent-color: var(--gold);
+  margin: 0.5rem 0 1rem;
+}
+.hint-shop {
+  margin: 1.4rem 0;
+  padding: 1rem;
+  background: #102757;
+  border: 1px solid #4b76c3;
+  border-radius: 12px;
+}
+.hint-shop-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+.hint-shop-heading h3,
+.hint-cards h4,
+.hint-cards p {
+  margin: 0;
+}
+.hint-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hint-cards > li {
+  padding: 0.75rem;
+  border: 1px solid #4063a5;
+  border-radius: 8px;
+  background: #182f65;
+}
+.hint-cards > .hint-ready {
+  background: #24468c;
+  border-color: #84b2fc;
+}
+.hint-cards > .hint-owned {
+  border-color: #4e9da8;
+}
+.hint-cards button {
+  gap: 0.45rem;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding-inline: 0.35em;
+}
+.hint-cards p,
+.hint-cards small {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 540px) {
+  .hint-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Campaign lobby and match-style shell. */
+:root { --campaign-art: url("./assets/campaign-art.jpg"); }
+.welcome-city {
+  background: var(--campaign-art) 70% center / cover;
+  border: 2px solid #699fff;
+  box-shadow: 0 8px #0b1535, 0 18px 40px #08183f80;
+}
+.signed-in { padding-bottom: 84px; }
+.signed-in .lobby-header { min-height: 66px; padding-block: 10px; }
+.signed-in .lobby-account { gap: clamp(8px, 2vw, 22px); }
+.agent-plate { display: flex; align-items: center; gap: 8px; }
+.agent-avatar {
+  display: grid; place-items: center; width: 36px; aspect-ratio: 1;
+  border: 2px solid #83dfff; border-radius: 9px 3px;
+  background: linear-gradient(150deg, #4a88ef, #25498e);
+  color: #fff; font-weight: 900; box-shadow: 0 3px #080f35;
+}
+.signed-in .player-score {
+  padding: 6px 12px; background: #0d1b4f; border: 1px solid #668ac9;
+  border-radius: 6px; box-shadow: inset 0 2px #030d2c;
+}
+.game-dock {
+  z-index: 5; position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 7px; padding: 6px; width: max-content; max-width: calc(100% - 20px);
+  background: linear-gradient(#294a99, #101f55); border: 2px solid #567ec5;
+  border-radius: 14px; box-shadow: 0 5px 0 #090f30, 0 6px 24px #090e36b0;
+}
+.game-dock a {
+  display: flex; align-items: center; gap: 8px; padding: 8px 19px;
+  min-height: 42px; color: #dce9ff; font-weight: 800; text-decoration: none;
+  border: 1px solid transparent; border-radius: 8px;
+}
+.game-dock a[aria-current], .game-dock a:hover {
+  background: #4069bc; border-color: #83afff; color: #fff;
+}
+.game-dock a span { color: #ffdd56; font-size: 1.35em; line-height: 1; }
+.game-stage {
+  position: relative; isolation: isolate; min-height: clamp(320px, 43vw, 500px);
+  display: flex; align-items: center; padding: clamp(22px, 5vw, 66px);
+  overflow: hidden; border: 2px solid #699fff; border-radius: 22px 7px;
+  background: linear-gradient(95deg, #09204ff5 0%, #0c275bd9 25%, #11275a14 69%),
+    var(--campaign-art, radial-gradient(ellipse at 80% 35%, #2d8de0, #172256 75%));
+  background-size: cover; background-position: center;
+  box-shadow: 0 8px #0b1535, 0 18px 40px #08183f80;
+}
+.game-stage-copy { position: relative; max-width: 64%; padding-bottom: 34px; }
+.stage-kicker { color: #96deff; text-transform: uppercase; letter-spacing: 0.11em; font-weight: 800; }
+.game-stage h1 {
+  margin: 0 0 0.2em; font-size: clamp(40px, 7vw, 104px);
+  font-weight: 950; line-height: 0.94; letter-spacing: -0.065em;
+  text-shadow: 0 5px #101941, 0 9px 20px #09163b;
+}
+.stage-mission { color: #e5edff; font-weight: 850; margin: 0 0 1em; font-size: clamp(16px, 2.4vw, 25px); }
+.stage-launch { font-size: clamp(14px, 1.5vw, 20px); min-height: 53px; padding-inline: clamp(14px, 3vw, 34px); }
+.stage-stats {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: clamp(12px, 4vw, 32px);
+  color: #d2e5ff; background: #101b44e8; padding: 10px clamp(16px, 4vw, 40px);
+  border-top: 1px solid #5d81cd; font-size: 0.85rem;
+}
+.stage-stats strong { color: #ffd969; }
+.campaign-strip { margin: clamp(24px, 4vw, 44px) 0 25px; }
+.campaign-strip h2 { margin: 0 0 0.55em; }
+.campaign-strip ol {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;
+  margin: 0; padding: 0 0 6px; list-style: none;
+}
+.campaign-tile {
+  width: 100%; height: 100%; min-height: 122px; padding: 10px; display: grid; justify-items: center;
+  align-content: center; gap: 4px; line-height: 1.2; text-align: center;
+  background: linear-gradient(145deg, #397fd5, #213d8a);
+  border: 2px solid #78aeff; box-shadow: 0 5px #111d52;
+}
+.campaign-tile[aria-pressed="true"] { border-color: #ffd65e; box-shadow: 0 5px #9f651d; }
+.campaign-tile small { font-weight: 700; color: #d4e6ff; }
+.campaign-tile.tile-locked { background: linear-gradient(#2a3d73, #182b58); border-color: #485f9d; }
+.tile-emblem { font-size: 20px; color: #ffdd56; text-shadow: 0 3px #172449; }
+.tile-locked .tile-emblem { color: #8aaddd; }
+.mission-briefing {
+  padding: 18px clamp(18px, 4vw, 42px); border: 2px solid #6598e4; border-radius: 14px 5px;
+  background: linear-gradient(105deg, #193a84, #2359a7 65%, #352c7d); box-shadow: 0 6px #111a48;
+}
+.puzzle-panel, .puzzle-nav { border-width: 2px; }
+.puzzle-panel .card-top { padding-bottom: 9px; border-bottom: 1px solid #7397df66; }
+.victory-screen {
+  position: relative; padding: clamp(22px, 4vw, 36px); margin: 30px 0;
+  text-align: center; border: 2px solid #eaae52; border-radius: 20px 6px;
+  background: radial-gradient(ellipse at 50% 15%, #4665bd, transparent 65%), linear-gradient(115deg, #243e8d, #322168);
+  box-shadow: 0 7px #11183f;
+}
+.victory-crest {
+  display: grid; place-items: center; width: 68px; aspect-ratio: 1; margin: 0 auto 12px;
+  clip-path: polygon(16% 0, 84% 0, 100% 24%, 90% 72%, 50% 100%, 10% 72%, 0 24%);
+  background: linear-gradient(#fff3a3, #f3ac3d); color: #332265; font-size: 34px; font-weight: 950;
+}
+.victory-screen h2 { font-size: clamp(26px, 5vw, 48px); margin: 0 0 9px; text-shadow: 0 3px #17224a; }
+.victory-rewards { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 18px; }
+.victory-rewards > span { padding: 5px 10px; border-radius: 6px; background: #142351; }
+.victory-screen details { max-width: 640px; margin: 0 auto 14px; }
+.victory-screen details ul { text-align: left; }
+@media (max-width: 720px) {
+  .signed-in .lobby-header { justify-content: space-between; gap: 6px; }
+  .signed-in .lobby-account .player-name { max-width: 65px; }
+  .agent-avatar { display: none; }
+  .game-stage { min-height: 365px; align-items: end; background-position: 67% center; }
+  .game-stage-copy { max-width: 85%; }
+  .stage-kicker { font-size: 0.7rem; }
+  .campaign-strip ol { grid-template-columns: repeat(auto-fit, minmax(102px, 1fr)); gap: 8px; }
+  .campaign-tile { min-height: 90px; font-size: 0.8rem; }
+}
+@media (max-width: 390px) {
+  .signed-in .lobby-account .player-name { display: none; }
+}
+
+html { scroll-padding-bottom: 86px; }
+.play-layout:has(.mission-tools) {
+  grid-template-columns: minmax(180px, 0.8fr) minmax(0, 2.9fr) minmax(195px, 0.9fr);
+  gap: clamp(12px, 1.8vw, 24px);
+}
+.mission-tools { min-width: 0; }
+.mission-tools .hint-shop { margin: 0; border-width: 2px; box-shadow: 0 5px #0b1742; }
+.mission-tools .hint-cards { grid-template-columns: 1fr; }
+@media (max-width: 1080px) {
+  .play-layout:has(.mission-tools) { grid-template-columns: minmax(165px, 0.8fr) minmax(0, 2.3fr); }
+  .mission-tools { grid-column: 2; }
+}
+@media (max-width: 800px) {
+  .play-layout:has(.mission-tools) { grid-template-columns: minmax(0, 1fr); }
+  .mission-tools { grid-column: 1; }
+}
+
+.puzzle-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #689afb;
+}
+.puzzle-views button[aria-pressed="true"] {
+  background: #b7ecff;
+  color: #08132e;
+  border-color: #b7ecff;
+}
+.puzzle-guide { line-height: 1.6; }
+.puzzle-guide h4 { margin: 20px 0 4px; }
+.puzzle-guide ul, .puzzle-guide ol { margin: 4px 0; padding-inline-start: 24px; }
+.puzzle-guide li + li { margin-top: 4px; }
+.puzzle-guide a, .puzzle-guide .topic-link { color: #a9e6ff; text-decoration: underline; }
+.puzzle-guide .topic-link {
+  display: inline;
+  min-height: 28px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font: inherit;
+  text-align: start;
+}
+.puzzle-guide pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  border-inline-start: 3px solid #689afb;
+  background: #08132e;
+  color: #e3eeff;
+}
+.story-message { color: #e3eeff; line-height: 1.6; }
+.story-intro {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  min-height: clamp(480px, 50vw, 670px);
+  overflow: hidden;
+  border: 2px solid #78a8ff;
+  border-radius: 22px 8px;
+  background: #0a1744;
+  box-shadow: 0 7px #0b1231;
+}
+.story-shot {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--campaign-art) center / cover;
+  animation: story-pan 4s ease-out both;
+}
+.story-shot-0 { background-position: left center; }
+.story-shot-1 { background-position: 52% center; }
+.story-shot-2 { background-position: right center; }
+.story-intro::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, #0b194fed, transparent 85%),
+    linear-gradient(0deg, #08132e, transparent 72%);
+}
+.story-copy { max-width: 680px; padding: clamp(20px, 5vw, 55px); }
+.story-copy h1 { font-size: clamp(36px, 6vw, 72px); line-height: 1; margin: 0 0 0.4em; text-shadow: 0 4px #0d1845; }
+.story-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.story-replay { display: block; width: fit-content; margin-top: 10px; color: #c8e8ff; font-size: 0.85rem; }
+@keyframes story-pan { from { transform: scale(1.09); } to { transform: scale(1); } }
+@media (max-width: 480px) {
+  .story-intro { min-height: 520px; }
+  .story-shot { background-position: 66% center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-shot { animation: none; }
 }

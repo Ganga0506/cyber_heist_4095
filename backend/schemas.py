@@ -7,6 +7,7 @@ absent. Adding them here would publish them through the FastAPI routes.
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
+from learning import Lesson
 
 
 class HealthResponse(BaseModel):
@@ -24,6 +25,7 @@ class PuzzlePublic(BaseModel):
     instructions: str
     points: int
     puzzle_order: int
+    lesson: Lesson | None = None
 
 
 class MissionSummary(BaseModel):
@@ -45,6 +47,7 @@ class LeaderboardEntry(BaseModel):
     username: str
     score: int
     puzzles_solved: int
+    coins_earned: int
 
 
 class LeaderboardResponse(BaseModel):
@@ -65,6 +68,10 @@ class PuzzleProgress(BaseModel):
     puzzle_id: int
     solved: bool
     points_earned: int
+    draft: str | None = None
+    purchased_hints: list[str] = Field(default_factory=list)
+    hint_prices: list[int] = Field(default_factory=list)
+    coin_reward: int = 0
 
 
 class PlayerProgress(BaseModel):
@@ -72,3 +79,5 @@ class PlayerProgress(BaseModel):
     missions: list[ProgressItem]
     score: int = 0
     puzzles_solved: int = 0
+    coins: int
+    mission_coin_reward: int

@@ -1,0 +1,4 @@
+# Initial commit: localhost demo login and two fictional puzzle fixtures.
+3880bde97a201764fc9cfa7396887407269ade9e:README.md:curl-auth-user:133
+3880bde97a201764fc9cfa7396887407269ade9e:database/seed.sql:generic-api-key:64
+3880bde97a201764fc9cfa7396887407269ade9e:database/seed.sql:generic-api-key:76

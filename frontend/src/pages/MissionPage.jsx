@@ -1,5 +1,10 @@
-﻿import { useEffect, useState } from "react";
+import { CoinAmount } from "../components/CoinAmount";
+import { HintShop } from "../components/HintShop";
+import { PuzzleWorkspace } from "../components/PuzzleWorkspace";
+import { useEffect, useState } from "react";
 import { api } from "../api";
+import { CodeLesson } from "../components/CodeLesson";
+
 export function MissionPage({
   id,
   token,
@@ -13,15 +18,22 @@ export function MissionPage({
     [loading, setLoading] = useState(true),
     [selected, setSelected] = useState(0),
     [answers, setAnswers] = useState({}),
+    [codeEdits, setCodeEdits] = useState({}),
     [feedback, setFeedback] = useState({});
   const saved = progress?.missions.find((m) => m.mission_id === id);
   async function load() {
     setLoading(true);
     await perform(async () => {
-      await api(`/missions/${id}/start`, { token, method: "POST" });
+      const started = await api(`/missions/${id}/start`, {
+        token,
+        method: "POST",
+      });
       const detail = await api(`/missions/${id}`, { token });
       await refresh(token);
       setMission(detail);
+      const firstUnsolved = started.puzzles.findIndex((p) => !p.solved);
+      if (detail.puzzles.some((p) => p.lesson) && firstUnsolved >= 0)
+        setSelected(firstUnsolved);
     });
     setLoading(false);
   }
@@ -65,8 +77,17 @@ export function MissionPage({
       </section>
     );
   const puzzle = mission.puzzles[selected],
-    solved = saved?.puzzles.find((p) => p.puzzle_id === puzzle?.id)?.solved,
+    puzzleProgress = saved?.puzzles.find((p) => p.puzzle_id === puzzle?.id),
+    solved = puzzleProgress?.solved,
     complete = saved?.status === "completed";
+  const lessons = mission.puzzles.filter((p) => p.lesson);
+  const nextMission = progress?.missions.find(
+    (item) =>
+      item.mission_order > mission.mission_order &&
+      ["available", "in_progress"].includes(item.status),
+  );
+  const lessonSolved = (p) =>
+    saved?.puzzles.some((item) => item.puzzle_id === p.id && item.solved);
   async function submit(e) {
     e.preventDefault();
     await perform(async () => {
@@ -81,16 +102,26 @@ export function MissionPage({
           correct: result.is_correct,
           text: result.is_correct
             ? result.already_solved
-              ? "Already solved. Your points are safely recorded."
-              : `Access granted. +${result.points_awarded} points earned.`
+              ? "Puzzle already solved."
+              : "Access granted. Puzzle solved."
             : "Access denied. Take another look at the clues and try again.",
         },
       }));
-      if (result.mission.status === "completed")
+      if (result.coins_awarded > 0 || result.mission.status === "completed")
         setNotice(
-          result.unlocked_mission_ids.length
-            ? "Mission complete. Your next mission is now unlocked."
-            : "Operation complete. You cracked the final vault!",
+          <span>
+            {result.mission.status !== "completed"
+              ? "Puzzle cleared!"
+              : result.unlocked_mission_ids.length
+                ? "Mission complete. Your next mission is now unlocked."
+                : "Operation complete. You cracked the final vault!"}
+            {result.coins_awarded > 0 && (
+              <>
+                {" "}
+                <CoinAmount amount={result.coins_awarded} reward />
+              </>
+            )}
+          </span>,
         );
       await refresh(token);
     });
@@ -100,7 +131,7 @@ export function MissionPage({
       <a className="back-link" href="#/">
         ← Back to mission control
       </a>
-      <div className="page-heading">
+      <div className="page-heading mission-briefing">
         <div>
           <p className="eyebrow">
             MISSION {String(mission.mission_order).padStart(2, "0")} /{" "}
@@ -114,25 +145,76 @@ export function MissionPage({
         </span>
       </div>
       {complete && (
-        <div className="completion panel">
-          <div>
-            <h2>Mission accomplished.</h2>
-            <p>
-              All puzzle answers and points are saved. Ready for your next move?
-            </p>
+        <section className="victory-screen" aria-labelledby="victory-title">
+          <div className="victory-crest" aria-hidden="true">
+            &#10003;
           </div>
-          <a className="button primary" href="#/">
-            Continue operation ↗
+          <h2 id="victory-title">Mission accomplished.</h2>
+          <div className="victory-rewards">
+            <span>{mission.puzzles.length} puzzles cleared</span>
+            {progress?.mission_coin_reward > 0 && (
+              <span>
+                Mission bonus{" "}
+                <CoinAmount amount={progress.mission_coin_reward} reward />
+              </span>
+            )}
+          </div>
+          {lessons.length > 0 && (
+            <details>
+              <summary>Mission recap</summary>
+              <ul>
+                {lessons.map(({ id, lesson }) => (
+                  <li key={id}>{lesson.recap}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          <a
+            className="button primary"
+            href={
+              nextMission
+                ? `#/missions/${nextMission.mission_id}`
+                : "#/leaderboard"
+            }
+          >
+            {nextMission ? "Next mission" : "View leaderboard"}{" "}
+            <span aria-hidden="true">&#9654;</span>
           </a>
-        </div>
+        </section>
       )}
       <div className="play-layout">
         <aside className="panel puzzle-nav">
           <p className="eyebrow">MISSION OBJECTIVES</p>
+          {progress?.mission_coin_reward != null && (
+            <p>
+              Mission reward{" "}
+              <CoinAmount amount={progress.mission_coin_reward} reward />
+            </p>
+          )}
+          <p>
+            {mission.puzzles.filter(lessonSolved).length} of{" "}
+            {mission.puzzles.length} {lessons.length ? "lessons" : "puzzles"}{" "}
+            complete
+          </p>
+          {mission.puzzles.length > 0 && (
+            <progress
+              className="puzzle-track"
+              aria-label="Puzzles completed"
+              value={mission.puzzles.filter(lessonSolved).length}
+              max={mission.puzzles.length}
+            />
+          )}
           {mission.puzzles.map((p, i) => (
             <button
               key={p.id}
               aria-current={selected === i ? "step" : undefined}
+              disabled={Boolean(
+                p.lesson &&
+                !lessonSolved(p) &&
+                mission.puzzles
+                  .slice(0, i)
+                  .some((previous) => !lessonSolved(previous)),
+              )}
               onClick={() => setSelected(i)}
             >
               <span className="objective-number">
@@ -140,15 +222,13 @@ export function MissionPage({
                   ? "✓"
                   : `0${i + 1}`}
               </span>
-              <span>
-                {p.title}
-                <small>{p.points} points</small>
-              </span>
+              <span>{p.lesson?.title ?? p.title}</span>
             </button>
           ))}
           <p className="save-note">
-            Progress saves after every answer. You can leave and return any
-            time.
+            {lessons.length
+              ? "Run tests, submit code, or save a draft to resume from another visit."
+              : "Progress saves after every answer. You can leave and return any time."}
           </p>
         </aside>
         {puzzle ? (
@@ -157,62 +237,81 @@ export function MissionPage({
               <span className="eyebrow">
                 PUZZLE {selected + 1} OF {mission.puzzles.length}
               </span>
-              <span className="badge">{puzzle.points} PTS</span>
+              {puzzleProgress?.coin_reward > 0 && (
+                <span className="puzzle-reward">
+                  {solved ? "Reward earned" : "Puzzle reward"}{" "}
+                  <CoinAmount amount={puzzleProgress.coin_reward} reward />
+                </span>
+              )}
             </div>
-            <h2>{puzzle.title}</h2>
-            <p>{puzzle.description}</p>
-            <div className="evidence">
-              <div>
-                <span className="terminal-dots" aria-hidden="true">
-                  ● ● ●
-                </span>{" "}
-                EVIDENCE / BRIEFING
-              </div>
-              <pre>{puzzle.instructions}</pre>
-            </div>
-            {solved ? (
-              <div className="solved-message" role="status">
-                ✓ Puzzle solved. Your points have been recorded.
-              </div>
-            ) : (
-              <form onSubmit={submit} aria-busy={busy}>
-                <label htmlFor="answer">Submit your answer</label>
-                <p id="answer-help" className="muted">
-                  Use the briefing above to find the answer. Capitalization and
-                  surrounding spaces don’t matter.
-                </p>
-                <input
-                  id="answer"
-                  value={answers[puzzle.id] || ""}
-                  onChange={(e) =>
-                    setAnswers((old) => ({
-                      ...old,
-                      [puzzle.id]: e.target.value,
-                    }))
+            <h2>{puzzle.lesson?.title ?? puzzle.title}</h2>
+            <PuzzleWorkspace missionId={id} puzzle={puzzle}>
+              {puzzle.lesson ? (
+                <CodeLesson
+                  puzzle={puzzle}
+                  code={
+                    codeEdits[puzzle.id] ??
+                    puzzleProgress?.draft ??
+                    puzzle.lesson.starter
                   }
-                  required
-                  maxLength={4096}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="Enter the decoded answer…"
-                  aria-describedby="answer-help"
+                  onEdit={(code) =>
+                    setCodeEdits((old) => ({ ...old, [puzzle.id]: code }))
+                  }
+                  solved={solved}
+                  token={token}
+                  busy={busy}
+                  perform={perform}
+                  refresh={refresh}
+                  setNotice={setNotice}
                 />
-                <button
-                  className="primary"
-                  disabled={busy || !answers[puzzle.id]?.trim()}
-                >
-                  {busy ? "Checking…" : "Check answer"} ↗
-                </button>
-              </form>
-            )}
-            {feedback[puzzle.id] && (
-              <p
-                className={`answer-feedback ${feedback[puzzle.id].correct ? "correct" : "incorrect"}`}
-                role="status"
-              >
-                {feedback[puzzle.id].text}
-              </p>
-            )}
+              ) : (
+                <>
+                  {solved ? (
+                    <div className="solved-message" role="status">
+                      ✓ Puzzle solved.
+                    </div>
+                  ) : (
+                    <form onSubmit={submit} aria-busy={busy}>
+                      <label htmlFor="answer">Submit your answer</label>
+                      <p id="answer-help" className="muted">
+                        Use the puzzle guide to find the answer. Capitalization
+                        and surrounding spaces don’t matter.
+                      </p>
+                      <input
+                        id="answer"
+                        value={answers[puzzle.id] || ""}
+                        onChange={(e) =>
+                          setAnswers((old) => ({
+                            ...old,
+                            [puzzle.id]: e.target.value,
+                          }))
+                        }
+                        required
+                        maxLength={4096}
+                        autoComplete="off"
+                        spellCheck={false}
+                        placeholder="Enter your answer"
+                        aria-describedby="answer-help"
+                      />
+                      <button
+                        className="primary"
+                        disabled={busy || !answers[puzzle.id]?.trim()}
+                      >
+                        {busy ? "Checking…" : "Check answer"} ↗
+                      </button>
+                    </form>
+                  )}
+                  {!solved && feedback[puzzle.id] && (
+                    <p
+                      className={`answer-feedback ${feedback[puzzle.id].correct ? "correct" : "incorrect"}`}
+                      role="status"
+                    >
+                      {feedback[puzzle.id].text}
+                    </p>
+                  )}
+                </>
+              )}
+            </PuzzleWorkspace>
             {solved && selected < mission.puzzles.length - 1 && (
               <button
                 className="primary"
@@ -226,6 +325,20 @@ export function MissionPage({
           <div className="empty panel">
             No puzzles are available for this mission.
           </div>
+        )}
+        {puzzleProgress?.hint_prices?.length > 0 && (
+          <aside className="mission-tools" aria-label="Mission tools">
+            <HintShop
+              puzzleId={puzzle.id}
+              prices={puzzleProgress.hint_prices}
+              hints={puzzleProgress.purchased_hints ?? []}
+              coins={progress.coins}
+              token={token}
+              busy={busy}
+              perform={perform}
+              refresh={refresh}
+            />
+          </aside>
         )}
       </div>
     </>

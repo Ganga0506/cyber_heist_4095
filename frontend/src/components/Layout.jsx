@@ -1,4 +1,6 @@
-﻿export function Layout({
+import { CoinAmount } from "./CoinAmount";
+
+export function Layout({
   children,
   route,
   session,
@@ -32,29 +34,26 @@
           </a>
           {session ? (
             <>
-              <nav aria-label="Main navigation">
-                <a
-                  href="#/"
-                  aria-current={
-                    route === "/" || route.startsWith("/missions/")
-                      ? "page"
-                      : undefined
-                  }
-                >
-                  World map
-                </a>
-                <a
-                  href="#/leaderboard"
-                  aria-current={route === "/leaderboard" ? "page" : undefined}
-                >
-                  Leaderboard
-                </a>
-              </nav>
               <div className="lobby-account">
-                <span className="player-score">
-                  {progress?.score ?? 0} <small>PTS</small>
-                </span>
-                <span className="player-name">{session.user.username}</span>
+                {progress?.coins != null && (
+                  <span className="player-score">
+                    <CoinAmount amount={progress.coins} />
+                  </span>
+                )}
+                <div className="agent-plate">
+                  <span className="agent-avatar" aria-hidden="true">
+                    {session.user.username.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="player-name">{session.user.username}</span>
+                </div>
+                {import.meta.env.VITE_MFA === "1" && (
+                  <a
+                    href="#/security"
+                    aria-current={route === "/security" ? "page" : undefined}
+                  >
+                    Security
+                  </a>
+                )}
                 <button disabled={busy} onClick={logout}>
                   Log out ↗
                 </button>
@@ -81,6 +80,26 @@
           <span>Fictional systems. Real problem solving.</span>
         </footer>
       </div>
+      {session && (
+        <nav className="game-dock" aria-label="Main navigation">
+          <a
+            href="#/"
+            aria-current={
+              route === "/" || route.startsWith("/missions/")
+                ? "page"
+                : undefined
+            }
+          >
+            <span aria-hidden="true">&#9672;</span> World map
+          </a>
+          <a
+            href="#/leaderboard"
+            aria-current={route === "/leaderboard" ? "page" : undefined}
+          >
+            <span aria-hidden="true">&#9820;</span> Leaderboard
+          </a>
+        </nav>
+      )}
     </div>
   );
 }

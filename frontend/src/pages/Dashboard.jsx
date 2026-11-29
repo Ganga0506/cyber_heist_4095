@@ -1,6 +1,6 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { MissionMap } from "../components/MissionMap";
-export function Dashboard({ missions, progress, session, loading }) {
+export function Dashboard({ missions, progress, loading }) {
   const completed =
     progress?.missions.filter((m) => m.status === "completed").length || 0;
   const next = missions.find((m) =>
@@ -18,37 +18,85 @@ export function Dashboard({ missions, progress, session, loading }) {
   const solved = saved?.puzzles.filter((p) => p.solved).length || 0;
   return (
     <>
-      <div className="page-heading map-heading">
-        <div>
-          <p className="eyebrow">CHAPTER 01 / THE SILENT CITY</p>
+      <section className="game-stage">
+        <div className="game-stage-copy">
+          <p className="stage-kicker">Campaign / The Silent City</p>
           <h1>
             Mission control<span className="accent">.</span>
           </h1>
-          <p>
-            Choose a location. Follow the trail. Find your way to the vault.
-          </p>
+          {next && <p className="stage-mission">{next.title}</p>}
+          <a
+            className="button primary stage-launch"
+            href={next ? `#/missions/${next.id}` : "#/leaderboard"}
+          >
+            {next ? "Continue operation" : "View your ranking"}{" "}
+            <span aria-hidden="true">&#9654;</span>
+          </a>
+          <a className="story-replay" href="#/intro">
+            Replay prologue
+          </a>
         </div>
-        <a
-          className="button primary"
-          href={next ? `#/missions/${next.id}` : "#/leaderboard"}
-        >
-          {next ? "Continue operation" : "View your ranking"} ↗
-        </a>
-      </div>
-      <section className="map-status" aria-label="Your operation statistics">
-        <span>
-          <strong>{session.user.username}</strong> / AGENT
-        </span>
-        <span>
-          <strong>{progress?.score ?? 0}</strong> points
-        </span>
-        <span>
-          <strong>{completed} / 3</strong> territories cleared
-        </span>
-        <span>
-          <strong>{progress?.puzzles_solved ?? 0} / 6</strong> puzzles solved
-        </span>
+        <div className="stage-stats" aria-label="Campaign progress">
+          <span>
+            <strong>
+              {completed} / {missions.filter((m) => m.is_mvp).length}
+            </strong>{" "}
+            territories cleared
+          </span>
+          <span>
+            <strong>
+              {progress?.puzzles_solved ?? 0} /{" "}
+              {missions
+                .filter((m) => m.is_mvp)
+                .reduce((count, m) => count + m.puzzle_count, 0)}
+            </strong>{" "}
+            puzzles solved
+          </span>
+        </div>
       </section>
+      {missions.length > 0 && (
+        <section className="campaign-strip" aria-label="Mission selection">
+          <h2>Campaign route</h2>
+          <ol>
+            {missions.map((mission) => {
+              const status = progress?.missions.find(
+                (p) => p.mission_id === mission.id,
+              )?.status;
+              const locked = !mission.is_mvp || !status || status === "locked";
+              return (
+                <li key={mission.id}>
+                  <button
+                    type="button"
+                    className={`campaign-tile ${locked ? "tile-locked" : ""}`}
+                    aria-pressed={selected?.id === mission.id}
+                    onClick={() => setSelectedId(mission.id)}
+                  >
+                    <span className="tile-emblem" aria-hidden="true">
+                      {status === "completed"
+                        ? "\u2713"
+                        : locked
+                          ? "\u25c6"
+                          : "\u25b6"}
+                    </span>
+                    <strong>{mission.title}</strong>
+                    <small>
+                      {!mission.is_mvp
+                        ? "Coming soon"
+                        : status === "completed"
+                          ? "Cleared"
+                          : locked
+                            ? "Locked"
+                            : status === "in_progress"
+                              ? "In progress"
+                              : "Ready"}
+                    </small>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
       {loading ? (
         <div className="empty panel" role="status">
           Charting your route…

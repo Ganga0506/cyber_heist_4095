@@ -20,6 +20,23 @@ def new_agent(client, name="fresh.agent"):
     return {"Authorization": "Bearer " + response.json()["access_token"]}
 
 
+SOLUTIONS = {1: "decode64(encoded)", 2: "lower(sender_domain) == lower(trusted_domain)"}
+
+
+def submit_puzzle(client, headers, puzzle_id, answer):
+    if puzzle_id in SOLUTIONS:
+        code = SOLUTIONS[puzzle_id] if answer is None else answer
+        return client.post(f"/api/puzzles/{puzzle_id}/code", headers=headers,
+                           json={"action": "submit", "code": code})
+    return client.post(f"/api/puzzles/{puzzle_id}/attempts", headers=headers,
+                       json={"answer": answer})
+
+
+def result(response):
+    data = response.json()
+    return data.get("attempt", data)
+
+
 def test_full_mvp_loop_and_repeat_scoring(client):
     headers = new_agent(client)
     progress = client.get("/api/me/progress", headers=headers).json()
@@ -29,32 +46,37 @@ def test_full_mvp_loop_and_repeat_scoring(client):
     assert client.get("/api/missions/2", headers=headers).status_code == 403
     assert client.post("/api/puzzles/1/attempts", headers=headers, json={"answer": "wrong"}).status_code == 409
     total = 0
+    rewards = iter((6, 9, 12, 15, 18, 21))
     for mission_id, next_id in [(1, 2), (2, 5), (5, None)]:
         assert client.post(f"/api/missions/{mission_id}/start", headers=headers).status_code == 200
         detail = client.get(f"/api/missions/{mission_id}", headers=headers)
         assert detail.status_code == 200, detail.text
         for puzzle in detail.json()["puzzles"]:
-            path = f"/api/puzzles/{puzzle['id']}/attempts"
-            wrong = client.post(path, headers=headers, json={"answer": "definitely wrong"})
+            puzzle_id = puzzle["id"]
+            wrong = submit_puzzle(client, headers, puzzle_id, "definitely wrong")
             assert wrong.status_code == 200, wrong.text
-            assert wrong.json()["points_awarded"] == 0
+            assert result(wrong)["points_awarded"] == 0
             answer = next(p["answer"] for p in DEMO_PUZZLES if p["id"] == puzzle["id"])
-            result = client.post(path, headers=headers, json={"answer": "  " + answer.upper() + "  "})
-            assert result.status_code == 200, result.text
-            assert result.json()["is_correct"]
-            assert result.json()["points_awarded"] == puzzle["points"]
+            submission = submit_puzzle(client, headers, puzzle_id, None if puzzle_id in SOLUTIONS else "  " + answer.upper() + "  ")
+            assert submission.status_code == 200, submission.text
+            assert result(submission)["is_correct"]
+            assert result(submission)["points_awarded"] == puzzle["points"]
+            assert result(submission)["coins_awarded"] == next(rewards) + (10 if puzzle["puzzle_order"] == 2 else 0)
             total += puzzle["points"]
-            repeat = client.post(path, headers=headers, json={"answer": answer}).json()
+            repeat = result(submit_puzzle(client, headers, puzzle_id, None if puzzle_id in SOLUTIONS else answer))
             assert repeat["already_solved"] and repeat["points_awarded"] == 0
             assert repeat["total_score"] == total
-        assert result.json()["mission"]["status"] == "completed"
-        assert result.json()["unlocked_mission_ids"] == ([next_id] if next_id else [])
-        timestamp = result.json()["mission"]["completed_at"]
+            assert repeat["coins_awarded"] == 0
+        assert result(submission)["mission"]["status"] == "completed"
+        assert result(submission)["unlocked_mission_ids"] == ([next_id] if next_id else [])
+        timestamp = result(submission)["mission"]["completed_at"]
         assert timestamp.endswith("Z")
         resumed = client.post(f"/api/missions/{mission_id}/start", headers=headers).json()
         assert resumed["completed_at"] == timestamp
     score = next(r for r in client.get("/api/leaderboard").json()["entries"] if r["username"] == "fresh.agent")
     assert score["score"] == total and score["puzzles_solved"] == 6
+    assert score["coins_earned"] == 111
+    assert client.get("/api/me/progress", headers=headers).json()["coins"] == 131
     assert client.post("/api/auth/logout", headers=headers).status_code == 204
     assert client.get("/api/me", headers=headers).status_code == 401
     login = client.post("/api/auth/login", json={"username": "fresh.agent", "password": "fresh-password-123"}).json()
@@ -93,13 +115,13 @@ def test_cors_accepts_post(client):
 def test_simultaneous_correct_answers_award_once(client):
     headers = new_agent(client)
     client.post("/api/missions/1/start", headers=headers)
-    answer = next(p["answer"] for p in DEMO_PUZZLES if p["id"] == 1)
     def submit(_):
-        return client.post("/api/puzzles/1/attempts", headers=headers, json={"answer": answer})
+        return submit_puzzle(client, headers, 1, None)
     with ThreadPoolExecutor(max_workers=2) as pool:
         responses = list(pool.map(submit, range(2)))
+    responses = [submit(None) if response.status_code == 429 else response for response in responses]
     assert all(r.status_code == 200 for r in responses)
-    assert sorted(r.json()["points_awarded"] for r in responses) == [0, 100]
+    assert sorted(result(r)["points_awarded"] for r in responses) == [0, 100]
     assert client.get("/api/me/progress", headers=headers).json()["score"] == 100
 
 
@@ -110,9 +132,8 @@ def test_simultaneous_correct_answers_award_once(client):
 def test_attempt_rejects_client_controlled_game_state(client, field, value):
     headers = new_agent(client)
     client.post("/api/missions/1/start", headers=headers)
-    answer = next(p["answer"] for p in DEMO_PUZZLES if p["id"] == 1)
-    response = client.post("/api/puzzles/1/attempts", headers=headers,
-                           json={"answer": answer, field: value})
+    response = client.post("/api/puzzles/1/code", headers=headers,
+                           json={"action": "submit", "code": SOLUTIONS[1], field: value})
     assert response.status_code == 422
     progress = client.get("/api/me/progress", headers=headers).json()
     assert progress["score"] == 0
@@ -123,8 +144,7 @@ def test_attempt_rejects_client_controlled_game_state(client, field, value):
 def test_partial_mission_survives_logout_and_resume(client):
     headers = new_agent(client)
     client.post("/api/missions/1/start", headers=headers)
-    answer = next(p["answer"] for p in DEMO_PUZZLES if p["id"] == 1)
-    response = client.post("/api/puzzles/1/attempts", headers=headers, json={"answer": answer})
+    response = submit_puzzle(client, headers, 1, None)
     assert response.status_code == 200
     before = client.get("/api/me/progress", headers=headers).json()
     assert before["missions"][0]["status"] == "in_progress"
@@ -146,8 +166,7 @@ def test_answers_and_locked_attempts_preserve_other_player_progress(client):
     other_before = client.get("/api/me/progress", headers=other).json()
     client.post("/api/missions/1/start", headers=headers)
     for puzzle in (p for p in DEMO_PUZZLES if p["mission_id"] == 1):
-        response = client.post(f"/api/puzzles/{puzzle['id']}/attempts", headers=headers,
-                               json={"answer": puzzle["answer"]})
+        response = submit_puzzle(client, headers, puzzle["id"], None)
         assert response.status_code == 200
     assert client.get("/api/me/progress", headers=headers).json()["missions"][1]["status"] == "available"
     locked_puzzle = next(p for p in DEMO_PUZZLES if p["mission_id"] == 2)
@@ -155,3 +174,76 @@ def test_answers_and_locked_attempts_preserve_other_player_progress(client):
                            json={"answer": locked_puzzle["answer"]})
     assert response.status_code == 403
     assert client.get("/api/me/progress", headers=other).json() == other_before
+
+
+def test_coding_lesson_feedback_drafts_and_replay(client):
+    headers = new_agent(client)
+    other = new_agent(client, "other.agent")
+    client.post("/api/missions/1/start", headers=headers)
+
+    def code(action, source, puzzle_id=1):
+        return client.post(f"/api/puzzles/{puzzle_id}/code", headers=headers,
+                           json={"action": action, "code": source})
+
+    assert code("run", SOLUTIONS[2], puzzle_id=2).status_code == 403
+    raw_answer = client.post("/api/puzzles/1/attempts", headers=headers,
+                             json={"answer": DEMO_PUZZLES[0]["answer"]})
+    assert raw_answer.status_code == 422
+    invalid = code("run", "decode64(").json()
+    assert invalid["status"] == "syntax_error"
+    assert all(case["status"] == "skipped" for case in invalid["cases"])
+    starter = 'decode64("SEVMTE8=")'
+    report = code("run", starter).json()
+    assert [case["passed"] for case in report["cases"]] == [True, False, False]
+    assert report["cases"][1]["output"] == "HELLO"
+    assert code("save", "").json() == {"saved": True}
+    assert code("run", SOLUTIONS[1]).json()["passed"]
+    saved = client.get("/api/me/progress", headers=headers).json()
+    assert saved["score"] == 0
+    assert saved["missions"][0]["puzzles"][0]["draft"] == SOLUTIONS[1]
+    assert client.get("/api/me/progress", headers=other).json()["missions"][0]["puzzles"][0]["draft"] is None
+    assert code("submit", SOLUTIONS[1]).json()["attempt"]["is_correct"]
+    assert code("run", starter).json()["cases"][0]["passed"]
+    partial = "lower(sender_domain) == trusted_domain"
+    assert code("run", partial, puzzle_id=2).json()["passed"]
+    final = code("submit", partial, puzzle_id=2).json()
+    assert "additional test failed" in final["error"]
+    assert final["attempt"]["points_awarded"] == 0
+    assert code("submit", SOLUTIONS[2], puzzle_id=2).json()["attempt"]["unlocked_mission_ids"] == [2]
+
+
+def test_hint_wallet_is_private_and_retry_safe(client):
+    headers = new_agent(client)
+    other = new_agent(client, "other.agent")
+    client.post("/api/missions/1/start", headers=headers)
+    detail = client.get("/api/missions/1", headers=headers).json()
+    assert detail["puzzles"][0]["lesson"]["hint_count"] == 3
+    assert "hints" not in detail["puzzles"][0]["lesson"]
+    assert client.post("/api/puzzles/1/hints/2", headers=headers).status_code == 409
+    assert client.post("/api/puzzles/2/hints/1", headers=headers).status_code == 403
+    assert client.get("/api/me/progress", headers=headers).json()["coins"] == 20
+
+    def purchase(_):
+        return client.post("/api/puzzles/1/hints/1", headers=headers)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, retry = pool.map(purchase, range(2))
+    assert first.status_code == retry.status_code == 200
+    assert first.json() == retry.json()
+    assert first.json()["coins"] == 17
+    saved = client.get("/api/me/progress", headers=headers).json()
+    assert saved["missions"][0]["puzzles"][0]["purchased_hints"] == [first.json()["hint"]]
+    assert saved["missions"][0]["puzzles"][0]["hint_prices"] == [3, 5, 8]
+    assert saved["missions"][0]["puzzles"][1]["hint_prices"] == [4, 7, 10]
+    assert client.post("/api/puzzles/1/hints/2", headers=headers).json()["coins"] == 12
+    assert client.post("/api/puzzles/1/hints/3", headers=headers).json()["coins"] == 4
+    assert client.post("/api/puzzles/1/hints/4", headers=headers).status_code == 404
+    assert result(submit_puzzle(client, headers, 1, None))["coins_awarded"] == 6
+    assert client.post("/api/puzzles/2/hints/1", headers=headers).json()["coins"] == 6
+    assert client.post("/api/puzzles/2/hints/2", headers=headers).status_code == 409
+    assert result(submit_puzzle(client, headers, 2, None))["coins_awarded"] == 19
+    client.post("/api/missions/2/start", headers=headers)
+    assert client.post("/api/puzzles/3/hints/1", headers=headers).json()["coins"] == 20
+    other_progress = client.get("/api/me/progress", headers=other).json()
+    assert other_progress["coins"] == 20
+    assert other_progress["missions"][0]["puzzles"][0]["purchased_hints"] == []
