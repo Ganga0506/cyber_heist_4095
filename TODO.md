@@ -124,6 +124,15 @@ See [Production security and release checks](docs/PRODUCTION_SECURITY.md) for th
 Production alert routing and the live operator drill are covered by Phase 7.
 See [the console security runbook](docs/CONSOLE_SECURITY.md).
 
+## 9. Puzzle guides and answer console
+
+- [x] Add tutorial-style guides with prerequisites, steps, and worked examples for all seeded puzzles and both coding lessons.
+- [x] Use one guide panel with clickable terms, related concepts, and a return to the puzzle overview.
+- [x] Link to GeeksforGeeks and primary references that open in new tabs.
+- [x] Add Guide and Answer console views that preserve pending answers, code drafts, and test results when switching.
+- [x] Remove robot narration and keep the story prologue readable as text.
+- [x] Verify topic navigation and that console input and test results survive switching views in desktop and mobile browser tests.
+
 ## Later
 
 - [ ] Make missions 3 and 4 playable and revise progression deliberately.

@@ -319,6 +319,26 @@ test("coding lessons guide, save, unlock and replay", async ({ page }) => {
   await login(page);
   await page.goto("/#/missions/1");
   const editor = page.getByLabel("Python expression");
+  await expect(editor).toBeHidden();
+  await page.getByRole("button", { name: "Base64", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Base64", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Python documentation · Base64/ }),
+  ).toHaveAttribute("target", "_blank");
+  await page
+    .getByRole("button", { name: "Function calls and variables" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Function calls and variables" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Back to puzzle guide" }).click();
+  await expect(
+    page.getByRole("heading", { name: "How to approach it" }),
+  ).toBeVisible();
+  const consoleButton = page.getByRole("button", { name: "Answer console" });
+  await consoleButton.click();
   await expect(editor).toHaveValue('decode64("SEVMTE8=")');
   await expect(
     page.getByRole("button", { name: /Coding lesson 2/ }),
@@ -333,6 +353,11 @@ test("coding lessons guide, save, unlock and replay", async ({ page }) => {
   await editor.fill("import os");
   await page.getByRole("button", { name: "Run tests" }).click();
   await expect(page.getByText("Blocked by console safety rules")).toBeVisible();
+  await expect(report).toContainText("Skipped before evaluation");
+  await page.getByRole("button", { name: "Guide", exact: true }).click();
+  await expect(editor).toBeHidden();
+  await consoleButton.click();
+  await expect(editor).toHaveValue("import os");
   await expect(report).toContainText("Skipped before evaluation");
   const wallet = page.locator(".lobby-account");
   await expect(
@@ -357,6 +382,7 @@ test("coding lessons guide, save, unlock and replay", async ({ page }) => {
   await expect(page.getByText("Draft saved.")).toBeVisible();
   await page.getByRole("link", { name: "Back to mission control" }).click();
   await page.getByRole("link", { name: "Continue operation" }).click();
+  await consoleButton.click();
   await expect(editor).toHaveValue("decode64(encoded)");
   await expect(page.getByText("Pass the input variable.")).toBeVisible();
   await page.getByRole("button", { name: "Submit code" }).click();
@@ -364,6 +390,10 @@ test("coding lessons guide, save, unlock and replay", async ({ page }) => {
   await page.getByRole("button", { name: "Replay from starter" }).click();
   await expect(editor).toHaveValue('decode64("SEVMTE8=")');
   await page.getByRole("button", { name: "Next puzzle" }).click();
+  await expect(
+    page.getByRole("button", { name: "Domain names", exact: true }),
+  ).toBeVisible();
+  await consoleButton.click();
   await expect(
     page.getByRole("button", { name: "Buy hint 1 for 4 coins" }),
   ).toBeEnabled();
@@ -398,7 +428,15 @@ test("pages, puzzle feedback, completion, rankings and logout", async ({
     page.getByRole("heading", { name: "Puzzle 1", exact: true }),
   ).toBeVisible();
   await noOverflow(page);
+  const consoleButton = page.getByRole("button", { name: "Answer console" });
+  await consoleButton.click();
   await page.getByLabel("Submit your answer").fill("wrong");
+  await page.getByRole("button", { name: "Guide", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Puzzle briefing" }),
+  ).toBeVisible();
+  await consoleButton.click();
+  await expect(page.getByLabel("Submit your answer")).toHaveValue("wrong");
   await page.getByRole("button", { name: "Check answer" }).click();
   await expect(page.getByText("Access denied.")).toBeVisible();
   await page.getByLabel("Submit your answer").fill("ACCESS");
@@ -407,6 +445,7 @@ test("pages, puzzle feedback, completion, rankings and logout", async ({
     page.getByText("✓ Puzzle solved.", { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Next puzzle" }).click();
+  await consoleButton.click();
   await page.getByLabel("Submit your answer").fill("ACCESS");
   await page.getByRole("button", { name: "Check answer" }).click();
   await expect(
@@ -435,6 +474,21 @@ test("registration, locked route, browser back and expired session", async ({
   await page.getByLabel("Password", { exact: true }).fill("password-12345");
   await noOverflow(page);
   await page.getByRole("button", { name: "Create account & enter" }).click();
+  await expect(
+    page.getByRole("heading", { name: "The city went silent" }),
+  ).toBeVisible();
+  await noOverflow(page);
+  await page.getByRole("button", { name: "Next scene" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Follow the signal" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Next scene" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your first assignment" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Enter mission control" }).click();
+  await page.getByRole("link", { name: "Replay prologue" }).click();
+  await page.getByRole("link", { name: "Skip intro" }).click();
   await expect(
     page.getByRole("heading", { name: "Mission control." }),
   ).toBeVisible();
@@ -521,6 +575,12 @@ test("map selection explains locks and opens available locations", async ({
   const map = page.getByRole("region", { name: "Interactive mission map" });
   const detail = page.getByRole("complementary", { name: "Selected location" });
   await expect(map).toBeVisible();
+  const campaign = page.getByRole("region", { name: "Mission selection" });
+  await campaign.getByRole("button", { name: /MISSION 3/ }).click();
+  await expect(detail).toContainText("future chapter");
+  await expect(
+    campaign.getByRole("button", { name: /MISSION 3/ }),
+  ).toHaveAttribute("aria-pressed", "true");
   await map.getByRole("button", { name: "Location 02:" }).click();
   await expect(
     detail.getByRole("heading", { name: "MISSION 2", exact: true }),

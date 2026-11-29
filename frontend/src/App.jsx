@@ -8,6 +8,7 @@ import { Leaderboard } from "./pages/Leaderboard";
 import { WelcomePage } from "./pages/WelcomePage";
 import { RecoveryPage } from "./pages/RecoveryPage";
 import { SecurityPage } from "./pages/SecurityPage";
+import { StoryIntro } from "./pages/StoryIntro";
 import "./App.css";
 const readRoute = () => window.location.hash.slice(1) || "/";
 export default function App() {
@@ -92,14 +93,22 @@ export default function App() {
     perform(() => refresh()).finally(() => setLoading(false));
   }, []);
   useEffect(() => {
-    if (route !== "/google" || googleExchangeStarted.current) return;
+    if (
+      !["/google", "/google-new"].includes(route) ||
+      googleExchangeStarted.current
+    )
+      return;
     googleExchangeStarted.current = true;
     perform(async () => {
       const result = await api("/auth/google/session", { method: "POST" });
       setSession(result);
       await refresh(result.access_token);
     }).then((ok) => {
-      window.location.hash = ok ? "/" : "/google-error";
+      window.location.hash = ok
+        ? route === "/google-new"
+          ? "/intro"
+          : "/"
+        : "/google-error";
     });
   }, [route]);
   async function authenticate(fields, register) {
@@ -121,13 +130,14 @@ export default function App() {
           ? "Account created. Your first mission is ready."
           : `Welcome back, ${result.user.username}.`,
       );
-      window.location.hash = "/";
+      window.location.hash = register ? "/intro" : "/";
     });
   }
   const match = route.match(/^\/missions\/(\d+)$/);
   const reset = route.match(/^\/reset-password\/([A-Za-z0-9_-]{43})$/);
   let page;
-  if (route === "/google") page = <p role="status">Signing in with Google…</p>;
+  if (route === "/google" || route === "/google-new")
+    page = <p role="status">Signing in with Google…</p>;
   else if (route === "/google-error")
     page = (
       <section className="empty panel">
@@ -164,9 +174,13 @@ export default function App() {
     );
   else if (
     !session &&
-    (route === "/leaderboard" || route === "/security" || match)
+    (route === "/leaderboard" ||
+      route === "/security" ||
+      route === "/intro" ||
+      match)
   )
     page = <AuthPage register={false} onSubmit={authenticate} busy={busy} />;
+  else if (route === "/intro") page = <StoryIntro />;
   else if (route === "/security")
     page = <SecurityPage token={token} busy={busy} perform={perform} />;
   else if (route === "/leaderboard")
@@ -188,12 +202,7 @@ export default function App() {
     );
   else if (route === "/")
     page = session ? (
-      <Dashboard
-        missions={missions}
-        progress={progress}
-        session={session}
-        loading={loading}
-      />
+      <Dashboard missions={missions} progress={progress} loading={loading} />
     ) : (
       <WelcomePage />
     );

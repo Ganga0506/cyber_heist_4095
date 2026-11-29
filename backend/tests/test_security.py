@@ -108,7 +108,7 @@ def test_google_state_handoff_and_safe_account_linking(client, monkeypatch):
     query = begin()
     params = {"state": query["state"][0], "code": "temporary"}
     response = client.get(callback, params=params, follow_redirects=False)
-    assert response.headers["location"] == origin + "/#/google"
+    assert response.headers["location"] == origin + "/#/google-new"
     assert requests_seen[0][2] == query["nonce"][0]
     assert requests_seen[0][1] != query["code_challenge"][0]
     assert client.post(urls + "/session", headers={"Origin": "https://other.example"}).status_code == 403
@@ -120,6 +120,10 @@ def test_google_state_handoff_and_safe_account_linking(client, monkeypatch):
     response = client.get(callback, params=params, follow_redirects=False)
     assert response.headers["location"].endswith("/#/google-error")
     assert len(requests_seen) == 1
+
+    query = begin()
+    response = client.get(callback, params={"state": query["state"][0], "code": "temporary"}, follow_redirects=False)
+    assert response.headers["location"] == origin + "/#/google"
 
     identity = ("unrelated-subject", "nova.agent@example.com")
     query = begin()

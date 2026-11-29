@@ -58,11 +58,7 @@ export function CodeLesson({
 
   return (
     <div className="code-lesson">
-      <p>
-        <strong>{lesson.concept}</strong>
-      </p>
       <p>{lesson.objective}</p>
-      <p>{lesson.explanation}</p>
       <label htmlFor="lesson-code">Python expression</label>
       <p id="console-help" className="muted">
         Enter an expression. The test results show the value it returns for each

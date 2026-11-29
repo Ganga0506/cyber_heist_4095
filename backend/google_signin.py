@@ -109,7 +109,7 @@ def verify_google(code, verifier, nonce, client_id, secret, origin):
 def google_user(db, subject, email):
     identity = db.get(GoogleIdentity, subject)
     if identity:
-        return db.get(User, identity.user_id)
+        return db.get(User, identity.user_id), False
     if any(email == row["email"] for row in DEMO_USERS) or db.query(User.id).filter(func.lower(User.email) == email).first():
         raise ValueError("Existing account requires separate verified linking")
     user = User(username="agent-" + secrets.token_hex(8), email=email,
@@ -117,7 +117,7 @@ def google_user(db, subject, email):
     db.add(user)
     db.flush()
     db.add(GoogleIdentity(subject=subject, user_id=user.id))
-    return user
+    return user, True
 
 
 @router.get("/callback")
@@ -142,7 +142,7 @@ def callback(request: Request, db: Session = Depends(get_db)):
         return failure
     try:
         subject, email = verify_google(code, flow.verifier, flow.nonce, client_id, secret, origin)
-        user = google_user(db, subject, email)
+        user, created = google_user(db, subject, email)
         sync_progress(db, user)
         ticket = secrets.token_urlsafe(32)
         now = utc_now()
@@ -154,7 +154,7 @@ def callback(request: Request, db: Session = Depends(get_db)):
         db.rollback()
         logger.info("google_signin_rejected reason=identity_or_provider")
         return failure
-    success = RedirectResponse(origin + "/#/google", 303)
+    success = RedirectResponse(origin + ("/#/google-new" if created else "/#/google"), 303)
     clear_ticket(success, FLOW_COOKIE)
     set_ticket(success, HANDOFF_COOKIE, ticket, 60)
     return success

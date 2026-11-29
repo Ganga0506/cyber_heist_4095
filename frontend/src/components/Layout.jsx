@@ -34,31 +34,18 @@ export function Layout({
           </a>
           {session ? (
             <>
-              <nav aria-label="Main navigation">
-                <a
-                  href="#/"
-                  aria-current={
-                    route === "/" || route.startsWith("/missions/")
-                      ? "page"
-                      : undefined
-                  }
-                >
-                  World map
-                </a>
-                <a
-                  href="#/leaderboard"
-                  aria-current={route === "/leaderboard" ? "page" : undefined}
-                >
-                  Leaderboard
-                </a>
-              </nav>
               <div className="lobby-account">
                 {progress?.coins != null && (
                   <span className="player-score">
                     <CoinAmount amount={progress.coins} />
                   </span>
                 )}
-                <span className="player-name">{session.user.username}</span>
+                <div className="agent-plate">
+                  <span className="agent-avatar" aria-hidden="true">
+                    {session.user.username.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="player-name">{session.user.username}</span>
+                </div>
                 {import.meta.env.VITE_MFA === "1" && (
                   <a
                     href="#/security"
@@ -93,6 +80,26 @@ export function Layout({
           <span>Fictional systems. Real problem solving.</span>
         </footer>
       </div>
+      {session && (
+        <nav className="game-dock" aria-label="Main navigation">
+          <a
+            href="#/"
+            aria-current={
+              route === "/" || route.startsWith("/missions/")
+                ? "page"
+                : undefined
+            }
+          >
+            <span aria-hidden="true">&#9672;</span> World map
+          </a>
+          <a
+            href="#/leaderboard"
+            aria-current={route === "/leaderboard" ? "page" : undefined}
+          >
+            <span aria-hidden="true">&#9820;</span> Leaderboard
+          </a>
+        </nav>
+      )}
     </div>
   );
 }
