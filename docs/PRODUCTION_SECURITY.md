@@ -32,6 +32,47 @@ Google requests use fixed provider URLs and disable redirects. SMTP and database
 destinations are controlled by operator configuration. Keep Phase 8's broader
 execution approval independent of these release criteria.
 
+## Persistent browser session evaluation
+
+Recommend a same-origin session cookie for the browser. It lets players refresh
+without signing in again and keeps the session identifier out of JavaScript.
+Cookies are sent automatically, so cookie-authenticated writes need CSRF
+protection. Script running in the game origin could still act as the user, so
+CSP and safe rendering remain important.
+[OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+
+- **Cookie and expiry.** After password or Google sign-in, issue a new random
+  session identifier and store its digest in the existing session table. Set
+  `__Host-cyberheist_session` with `Secure`, `HttpOnly`, `SameSite=Lax`,
+  `Path=/`, no `Domain`, and `Max-Age=28800`. Enforce the existing eight-hour
+  absolute expiry in the database. Refreshing or making requests does not
+  extend it. Use a same-origin HTTPS proxy for staging and browser acceptance.
+  [MDN Set-Cookie reference](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)
+- **Refresh and revocation.** Restore the UI session with a same-origin
+  `GET /api/me` on startup. Return account and CSRF data with `Cache-Control:
+  no-store` and keep the session identifier out of response bodies and logs.
+  Issue a fresh identifier on sign-in and revoke any session being replaced.
+  Logout revokes the current row before clearing its cookie. Logout-all and
+  password reset revoke every session for that account. Preserve existing MFA
+  session revocation rules. A protected request with an expired or revoked
+  cookie returns 401 and clears it.
+- **CSRF.** Return a random token bound to the session in the sign-in response
+  and session bootstrap. Keep it in frontend memory and require it in
+  `X-CSRF-Token` on every cookie-authenticated state-changing request. In
+  addition, require an exact match to the configured public `Origin` on unsafe
+  browser requests, including login, registration, recovery and Google session
+  exchange. Reject missing or mismatched origins before changing state. Keep
+  credentialed cross-origin CORS disabled. Preserve the narrowly scoped Google
+  callback with its existing one-time state, PKCE and nonce checks.
+  [OWASP CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
+- **Acceptance.** On same-origin HTTPS staging, test refresh and a new tab
+  after both sign-in methods, absolute expiry, single-session and all-session
+  logout, password-reset revocation, and cookie attributes. Check that a
+  request from another origin or with a missing or incorrect CSRF token
+  cannot buy hints, run or submit code, or change account state. Verify that
+  the Google callback and handoff still work and that valid same-origin writes
+  succeed.
+
 ## Deploy and verify
 
 1. Use a fresh dedicated database path with environment variables

@@ -133,8 +133,49 @@ See [the console security runbook](docs/CONSOLE_SECURITY.md).
 - [x] Remove robot narration and keep the story prologue readable as text.
 - [x] Verify topic navigation and that console input and test results survive switching views in desktop and mobile browser tests.
 
+## 10. Demo readiness and security acceptance
+
+### Form handling and code execution
+
+- [x] Trace the gameplay and sign-in forms through their API and storage paths. Record validation, hashing, draft storage, and the two interpreter entry points in [Console security](docs/CONSOLE_SECURITY.md#threat-model-and-enforcement).
+- [x] Verify that ordinary answers, usernames, passwords, and saved drafts are handled as data. Verify that running tests and submitting a coding answer evaluate the player's actual expression against server-provided cases using the bounded interpreter. Verify that only a passing submission can change score, progress, or unlocks.
+- [x] Review the browser and API for paths that could execute or interpret ordinary form input. Check parameterized database operations, request schemas and length limits, plain-text rendering, and sanitized errors.
+- [x] Reject malformed Unicode and null characters at the API form boundary. Preserve valid password punctuation. Exercise inert SQL-, JavaScript-, and markup-like values in account and answer fields and verify that account records, sessions, and scores stay consistent.
+
+### Console demo limits
+
+- [x] Recheck the interpreter's allowed syntax, names, functions, data types, and input/output boundaries. Verify that only fictional lesson inputs reach the interpreter and that it exposes no host files, network, process controls, secrets, or player records.
+- [x] Test rejection and recovery with inert boundary cases such as unsupported syntax, malformed Unicode, nested expressions, oversized input, and markup-like text. Check that rejected work leaves scoring and other accounts' data intact and that the next valid submission succeeds.
+- [x] Verify that SQL-like statements, JavaScript-like statements, and multiple expressions are rejected by the lesson console, then submit a valid expression and check that it still passes.
+- [x] Verify request, runtime, output, rate, and concurrency limits locally, including a 24-student admission burst. Check draft ownership, repeat submissions, and cleanup after failed or interrupted evaluation. Verify that execution can be disabled and restored locally.
+- [ ] Verify classroom load, edge quotas, and alerts on the actual demo deployment. Drill disabling and restoring execution with worker restarts, assign an operator, and record any unresolved release blockers before enabling the console for students.
+
+### Authentication and credential storage
+
+- [x] Inspect test database records, logs, API responses, and the local frontend build for credential exposure. Verify new local passwords use salted Argon2id hashes and legacy hashes upgrade on successful sign-in.
+- [x] Check username and password fields on registration and login for correct validation, parameterized access, bounded input, generic failure responses, and throttling. Verify that unusual input cannot authenticate another account.
+- [x] Review Google sign-in's PKCE, state and nonce validation, token issuer and audience checks, expiry, one-time exchange, redirect restrictions, and session revocation. Exercise the sign-in and recovery paths with isolated provider fixtures.
+- [x] Review storage and lifetime requirements for password-reset tokens, backup codes, session credentials, and MFA secrets. Exercise expiry, replay rejection, logout, recovery, and MFA in local regression tests.
+- [ ] Verify Google sign-in and recovery mail over HTTPS with approved test accounts and real provider configuration. Confirm provider credentials are held in the deployment's secret store. Inspect staging logs, responses, and deployed assets for credential exposure.
+
+### Demo gameplay decisions
+
+- [x] Keep the existing hint shop and bounded lesson console for the demo. Defer timers, a separate simulated terminal, and a player-facing attempt history until after the demo. Keep existing scoring and progress records.
+- [x] Verify that hints unlock and charge coins correctly, purchased hints survive refresh, and players can move between the guide, hints, and console without losing current work.
+
+### Four automated test entry points
+
+- [x] **Security — `backend/tests/test_demo_security.py`.** Cover authentication and form-input defenses, console rejection and resource limits, plain-text output at the API boundary, cross-account access controls, and score integrity. Use inert test inputs and assert safe responses and unchanged state on rejection.
+- [x] **API and puzzles — `backend/tests/test_demo_api.py`.** Exercise application endpoints, including disabled feature responses, and use the existing provider fixture tests for enabled flows. Cover correct, wrong, unusual, and oversized submissions on every playable puzzle. Verify mission progression, scoring, preview access controls, and preview fixtures.
+- [x] **User experience — `frontend/tests/demo-journeys.spec.js`.** Follow two independent demo users through registration, sign-in, all playable missions, hints, guide/console switching, completion, refresh/resume, and logout. Check feedback, keyboard use, and desktop/mobile layouts against a live local API.
+- [x] **Leaderboard — `backend/tests/test_demo_leaderboard.py`.** Start with an empty leaderboard. Register multiple fresh users, earn different scores via the normal gameplay endpoints, and verify ranks, ties, and displayed totals. Confirm wrong answers, repeats, and concurrent submissions cannot inflate scores or expose private account fields.
+- [x] Run all four suites with disposable databases, synthetic accounts, and isolated browser state. Fixture teardown removes temporary accounts, scores, and databases, including after failures.
+- [x] Document the test commands in [README.md](README.md#run-the-demo-acceptance-suites). The local verification passed 72 backend tests, 20 browser tests, and the frontend production build.
+- [ ] Record a final acceptance run against the deployed demo configuration once staging is available.
+
 ## Later
 
+- [x] Evaluate persistent sign-in and document expiry, revocation, and CSRF protections in [Production security](docs/PRODUCTION_SECURITY.md#persistent-browser-session-evaluation).
+- [ ] Implement and verify the documented same-origin browser session cookie on HTTPS staging.
 - [ ] Make missions 3 and 4 playable and revise progression deliberately.
-- [ ] Decide whether hints, timers, a simulated terminal, or attempt history are needed.
 - [ ] Plan deployment configuration, HTTPS, abuse controls, and production authentication before publishing.
