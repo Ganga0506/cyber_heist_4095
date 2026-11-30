@@ -173,6 +173,19 @@ See [the console security runbook](docs/CONSOLE_SECURITY.md).
 - [x] Document the test commands in [README.md](README.md#run-the-demo-acceptance-suites). The local verification passed 72 backend tests, 20 browser tests, and the frontend production build.
 - [ ] Record a final acceptance run against the deployed demo configuration once staging is available.
 
+## 11. Classroom launch and production review
+
+- [x] Add a school-network allowance for a class of 60. Preserve the normal public limits, bound authentication and console concurrency, and test shared-IP registration, login, and console use against a disposable database.
+- [ ] Configure the confirmed school public IP addresses in `CYBERHEIST_CLASSROOM_NETWORKS`. Rehearse 60 students through the actual HTTPS proxy, verify that the API sees the school addresses, and check peak login latency, retries, console use, and SQLite contention. Remove the allowance after the demo.
+- [ ] Before open registration, verify email ownership before recovery or letting an address reserve a Google identity. Plan migration for existing accounts and reverify changed addresses. For the classroom demo, restrict entry to the class and keep recovery disabled until ownership and mail delivery are verified.
+- [x] Require sign-in for the production leaderboard API and limit the response to 100 ordered entries. Keep email addresses and private account fields out of rankings.
+- [ ] Confirm which student aliases may appear on the authenticated leaderboard. Add pagination or a private personal-rank view if the launch audience exceeds 100, and measure query performance on representative data.
+- [x] Run CI after pushes to `main` and add the desktop and mobile Playwright suite to the existing frontend, backend, dependency, and secret checks.
+- [ ] Set required checks on the release branch in GitHub and confirm a green workflow run on the release commit.
+- [ ] Deploy to private HTTPS staging first. Serve only the built frontend, keep the API and database private, confirm the proxy trust chain and limits, and enable only the identity features tested with approved provider credentials.
+- [ ] Verify Caddy TLS and security headers, real Google sign-in and recovery mail if enabled, MFA if enabled, log redaction, backup restore, retention, alert delivery, and the console shutdown and restart drill. Assign a demo operator.
+- [ ] Add versioned database migrations and rehearse them on a restored copy before the first schema upgrade. Start this deployment with a fresh production database.
+
 ## Later
 
 - [x] Evaluate persistent sign-in and document expiry, revocation, and CSRF protections in [Production security](docs/PRODUCTION_SECURITY.md#persistent-browser-session-evaluation).

@@ -1,16 +1,20 @@
 """Demo checks for credential handling and bounded expression evaluation."""
 
+import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from threading import Barrier
 
 import pytest
+from httpx2 import ASGITransport, AsyncClient
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 import gameplay
+import main
 from console_guard import MAX_ACTIVE, ConsoleGate
 from models import AuthSession, User
+from request_guard import RequestGuard
 from tests.test_gameplay import new_agent, result, submit_puzzle
 
 
@@ -163,3 +167,79 @@ def test_console_admission_with_a_classroom_burst():
     with gate.admit(0, execute=True):
         assert gate.active == {0}
     assert not gate.active
+
+
+def test_sixty_students_from_one_school_address(demo_client, monkeypatch):
+    client, _ = demo_client
+    monkeypatch.setenv("CYBERHEIST_CLASSROOM_NETWORKS", "192.0.2.60")
+    app = RequestGuard(client.app, production=True)
+    monkeypatch.setattr(main, "PRODUCTION", True)
+    password = "classroom test password"
+
+    async def run_class():
+        transport = ASGITransport(app=app, client=("192.0.2.60", 12345))
+        async with AsyncClient(transport=transport, base_url="https://game.example") as school:
+            assert (await school.get("/api/leaderboard")).status_code == 401
+
+            async def sign_up(student_id):
+                username = f"student.{student_id:02d}"
+                registration = await school.post("/api/auth/register", json={
+                    "username": username,
+                    "email": f"{username}@example.test",
+                    "password": password,
+                })
+                assert registration.status_code == 201, (username, registration.text)
+                login = await school.post("/api/auth/login", json={
+                    "username": username, "password": password,
+                })
+                assert login.status_code == 200, (username, login.text)
+                return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+            players = await asyncio.gather(*(sign_up(i) for i in range(60)))
+            dashboard = await asyncio.gather(*(
+                school.get(path, headers=player)
+                for player in players
+                for path in ("/api/missions", "/api/leaderboard", "/api/health", "/api/me/progress")
+            ))
+            assert {response.status_code for response in dashboard} == {200}
+            starts = await asyncio.gather(*(
+                school.post("/api/missions/1/start", headers=player) for player in players
+            ))
+            assert {response.status_code for response in starts} == {200}
+            runs = await asyncio.gather(*(
+                school.post("/api/puzzles/1/code", headers=player, json={
+                    "action": "run", "code": "decode64(encoded)",
+                }) for player in players
+            ))
+            assert all(response.status_code == 200 and response.json()["passed"] for response in runs)
+
+    asyncio.run(run_class())
+    assert app.auth_slots.waiting == app.console_slots.waiting == app.gameplay_slots.waiting == 0
+    assert not app.classroom_client("192.0.2.61")
+
+
+def test_classroom_allowance_preserves_public_limits(monkeypatch):
+    async def endpoint(scope, receive, send):
+        await send({"type": "http.response.start", "status": 204, "headers": []})
+        await send({"type": "http.response.body", "body": b""})
+
+    monkeypatch.setenv("CYBERHEIST_CLASSROOM_NETWORKS", "192.0.2.60")
+    app = RequestGuard(endpoint, production=True)
+
+    async def check_limits():
+        transport = ASGITransport(app=app, client=("192.0.2.61", 12345))
+        async with AsyncClient(transport=transport, base_url="https://game.example") as public:
+            for _ in range(20):
+                assert (await public.post("/api/auth/login")).status_code == 204
+            response = await public.post("/api/auth/login")
+            assert response.status_code == 429
+            assert response.headers["retry-after"] == "60"
+        school_transport = ASGITransport(app=app, client=("192.0.2.60", 12345))
+        async with AsyncClient(transport=school_transport, base_url="https://game.example") as school:
+            for _ in range(8):
+                assert (await school.post("/api/auth/login", json={"username": "Example.Agent"})).status_code == 204
+            limited = await school.post("/api/auth/login", json={"username": " example.agent "})
+            assert limited.status_code == 429
+            assert (await school.post("/api/auth/login", json={"username": "different.agent"})).status_code == 204
+
+    asyncio.run(check_limits())

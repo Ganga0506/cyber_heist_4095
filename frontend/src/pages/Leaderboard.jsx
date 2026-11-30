@@ -36,7 +36,7 @@ export function Leaderboard({ leaders, session, loading }) {
       <section className="panel rankings">
         <div className="section-heading">
           <h2>Agent standings</h2>
-          <span className="muted">Lifetime mission rewards</span>
+          <span className="muted">Top 100 by lifetime mission rewards</span>
         </div>
         {loading ? (
           <p role="status">Loading rankings…</p>
