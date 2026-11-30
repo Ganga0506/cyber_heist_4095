@@ -51,7 +51,7 @@ export default function App() {
     }
     const [list, scores, health, saved] = await Promise.all([
       api("/missions"),
-      api("/leaderboard"),
+      api("/leaderboard", { token: accessToken }),
       api("/health"),
       accessToken
         ? api("/me/progress", { token: accessToken })

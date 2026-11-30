@@ -39,6 +39,18 @@ EMAIL_PATTERN = re.compile(r"[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+")
 class RequestBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    @field_validator("*")
+    @classmethod
+    def validate_text(cls, value):
+        if isinstance(value, str):
+            try:
+                value.encode("utf-8")
+            except UnicodeEncodeError:
+                raise ValueError("Use valid Unicode text") from None
+            if "\x00" in value:
+                raise ValueError("Text cannot contain a null character")
+        return value
+
 
 class PasswordCredentials(RequestBody):
     username: str = Field(min_length=1, max_length=64)

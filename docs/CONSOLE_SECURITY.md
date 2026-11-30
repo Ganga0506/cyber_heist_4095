@@ -9,6 +9,19 @@ test comparison, scoring, and mission unlocks stay in the game API.
 
 ## Threat model and enforcement
 
+| Form or action | Server handling |
+| --- | --- |
+| Registration and login | Validate fields against request schemas. Find accounts with parameterized database queries. Hash new local passwords with Argon2id and verify passwords against the stored hash. |
+| Ordinary puzzle answer | Normalize the submitted text, hash it, and compare it with the stored solution hash. |
+| Save draft | Validate source length and store the text for the authenticated player and puzzle. |
+| Run tests | Parse and evaluate the expression against the published lesson fixtures. Save the draft and return the report without awarding points. |
+| Submit code | Evaluate the expression against the published fixtures and, after they pass, additional private cases. Record the attempt and award progress only for a passing submission. |
+
+The API rejects malformed Unicode, null characters, unexpected fields, and
+values that exceed the field limits. Account queries bind input values as
+parameters. Password punctuation remains valid, and React renders console
+output as text.
+
 | Threat | Control |
 | --- | --- |
 | User input reaching executable or privileged capabilities | Parse and validate the complete tree before interpreting it. Dispatch only the approved functions on strings and reject unsupported syntax and identifiers. The evaluator has no interfaces for files, processes, network, imports, or player data. |
