@@ -2105,3 +2105,24 @@ html { scroll-padding-bottom: 86px; }
 @media (prefers-reduced-motion: reduce) {
   .story-shot { animation: none; }
 }
+
+.campaign-tile.tile-completed {
+  background: linear-gradient(145deg, #245e63, #1d3b56);
+}
+.campaign-tile.tile-completed .tile-emblem,
+.map-node.completed .node-state {
+  color: #a8efc4;
+}
+.campaign-tile.tile-in_progress {
+  background: linear-gradient(145deg, #3d59a8, #362775);
+}
+.campaign-tile[aria-pressed="true"] {
+  border-color: #ffd65e;
+}
+.node-state {
+  text-transform: uppercase;
+}
+.location-detail h2:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}

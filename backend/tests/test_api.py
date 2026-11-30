@@ -40,7 +40,7 @@ def test_mission_list_comes_from_the_database(client):
         "THE FINAL HEIST",
     ]
     assert [mission["mission_order"] for mission in payload] == [1, 2, 3, 4, 5]
-    assert [mission["is_mvp"] for mission in payload] == [True, True, False, False, True]
+    assert [mission["is_mvp"] for mission in payload] == [True] * 5
     assert all(mission["puzzle_count"] >= 2 for mission in payload)
 
 

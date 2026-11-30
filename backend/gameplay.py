@@ -170,7 +170,12 @@ def sync_progress(db, user):
         if mission.is_mvp:
             puzzles = db.query(Puzzle).filter_by(mission_id=mission.id).all()
             complete = bool(puzzles) and all(p.id in best for p in puzzles)
-            if not previous_complete:
+            # Mission 5 already unlocked under the original 1 → 2 → 5 route.
+            # Its persisted status carries access forward across catalog updates.
+            keep_final_access = mission.mission_order == 5 and row.status != "locked"
+            if keep_final_access and row.status == "completed":
+                complete = True
+            if not previous_complete and not keep_final_access:
                 row.status = "locked"
             elif complete:
                 row.status = "completed"

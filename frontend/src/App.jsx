@@ -123,14 +123,14 @@ export default function App() {
           ...(fields.mfa_code ? { mfa_code: fields.mfa_code } : {}),
         },
       });
-      setSession(result);
       await refresh(result.access_token);
+      setSession(result);
       setNotice(
         register
           ? "Account created. Your first mission is ready."
           : `Welcome back, ${result.user.username}.`,
       );
-      window.location.hash = register ? "/intro" : "/";
+      window.location.hash = register ? "/intro" : match ? route : "/";
     });
   }
   const match = route.match(/^\/missions\/(\d+)$/);
@@ -192,6 +192,7 @@ export default function App() {
       <MissionPage
         key={`${match[1]}-${token || "guest"}`}
         id={Number(match[1])}
+        missions={missions}
         token={token}
         progress={progress}
         busy={busy}

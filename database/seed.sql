@@ -30,7 +30,7 @@ INSERT INTO users (id, username, email, password_hash, created_at)
 SELECT 5, 'glitch.moth', 'glitch.moth@example.com', 'pbkdf2_sha256$260000$devsalt-glitch.moth$a80e51b926db5d6aeef9b74b5c69641e652316e94395d0b11d46c65825808552', '2026-02-01 10:00:00'
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = 'glitch.moth');
 
--- Five missions. is_mvp = 1 marks the first playable subset.
+-- Five playable missions.
 INSERT INTO missions (id, title, description, topic, mission_order, is_mvp, created_at)
 SELECT 1, 'THE SETUP', 'Investigate fictional leaked files and hidden clues to locate the first access point. This mission introduces encoding and digital forensics.', 'Encoding and Digital Forensics', 1, 1, '2026-02-01 08:00:00'
 WHERE NOT EXISTS (SELECT 1 FROM missions WHERE mission_order = 1);
@@ -40,16 +40,19 @@ SELECT 2, 'THE PERIMETER', 'Explore a simulated network and read sample web traf
 WHERE NOT EXISTS (SELECT 1 FROM missions WHERE mission_order = 2);
 
 INSERT INTO missions (id, title, description, topic, mission_order, is_mvp, created_at)
-SELECT 3, 'THE ENCRYPTION LAYER', 'Decode a short cipher and compare a hash prefix to recover a hidden word. This mission introduces cryptography and hashing. It is planned after the first MVP.', 'Cryptography and Hashing', 3, 0, '2026-02-01 08:00:00'
+SELECT 3, 'THE ENCRYPTION LAYER', 'Decode a short cipher and compare a hash prefix to recover a hidden word. This mission introduces cryptography and hashing.', 'Cryptography and Hashing', 3, 1, '2026-02-01 08:00:00'
 WHERE NOT EXISTS (SELECT 1 FROM missions WHERE mission_order = 3);
 
 INSERT INTO missions (id, title, description, topic, mission_order, is_mvp, created_at)
-SELECT 4, 'INSIDE THE SYSTEM', 'Read fictional program logic and a small access policy. This mission introduces code analysis and access control. It is planned after the first MVP.', 'Code Analysis and Access Control', 4, 0, '2026-02-01 08:00:00'
+SELECT 4, 'INSIDE THE SYSTEM', 'Read fictional program logic and a small access policy. This mission introduces code analysis and access control.', 'Code Analysis and Access Control', 4, 1, '2026-02-01 08:00:00'
 WHERE NOT EXISTS (SELECT 1 FROM missions WHERE mission_order = 4);
 
 INSERT INTO missions (id, title, description, topic, mission_order, is_mvp, created_at)
 SELECT 5, 'THE FINAL HEIST', 'Combine tokens from earlier missions in a fictional multi-stage vault puzzle. This mission ties the story together.', 'Integrated Cybersecurity Challenges', 5, 1, '2026-02-01 08:00:00'
 WHERE NOT EXISTS (SELECT 1 FROM missions WHERE mission_order = 5);
+
+UPDATE missions SET is_mvp = 1, description = 'Decode a short cipher and compare a hash prefix to recover a hidden word. This mission introduces cryptography and hashing.' WHERE mission_order = 3 AND is_mvp = 0;
+UPDATE missions SET is_mvp = 1, description = 'Read fictional program logic and a small access policy. This mission introduces code analysis and access control.' WHERE mission_order = 4 AND is_mvp = 0;
 
 -- Two demo puzzles for every mission.
 INSERT INTO puzzles (id, mission_id, title, description, puzzle_type, instructions, solution_hash, points, puzzle_order)

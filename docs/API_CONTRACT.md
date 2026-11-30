@@ -137,11 +137,11 @@ or removal revokes other sessions. Email password recovery preserves MFA.
 
 ## Mission and puzzle contract
 
-MVP sequence is **mission orders 1 -> 2 -> 5**.
-New players start with mission 1 available and the rest locked. Missions 3 and 4
-stay visible as previews. Completing all puzzles in a mission unlocks the next
-MVP mission. There are no hint deductions, time bonuses, or puzzle-order locks.
-Demo progress is reconciled from solved puzzles on login and progress reads.
+New players follow **mission orders 1 -> 2 -> 3 -> 4 -> 5**. They start with
+Mission 1 available and unlock each next mission by solving every puzzle in
+the current mission. Existing players with Mission 5 available, in progress, or
+completed keep that access and any completion credit. Progress is reconciled
+on login and progress reads. Missions 3 and 4 use the ordinary answer endpoint.
 
 Mission summaries remain public. Mission detail requires bearer auth and
 returns 403 for locked missions, including preview missions. A player's progress is always derived

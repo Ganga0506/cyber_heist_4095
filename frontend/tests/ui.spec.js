@@ -1,7 +1,7 @@
-﻿import { test, expect } from "@playwright/test";
-async function mockGame(page, { coding = false } = {}) {
+import { test, expect } from "@playwright/test";
+async function mockGame(page, { coding = false, returning = false } = {}) {
   let started = false,
-    solved = [],
+    solved = returning ? [1, 2] : [],
     expired = false;
   const drafts = {};
   const purchased = {};
@@ -12,7 +12,7 @@ async function mockGame(page, { coding = false } = {}) {
     title: `MISSION ${id}`,
     description: "Investigate the clues and find the access key.",
     topic: "Encoding and investigation",
-    is_mvp: [1, 2, 5].includes(id),
+    is_mvp: true,
     puzzle_count: 2,
   }));
   const puzzles = [1, 2].map((id) => ({
@@ -34,6 +34,7 @@ async function mockGame(page, { coding = false } = {}) {
       },
     }),
   }));
+  const finalPuzzles = puzzles.map((p) => ({ ...p, id: p.id + 8 }));
   const hintPrices = { 1: [3, 5, 8], 2: [4, 7, 10] };
   const puzzleRewards = { 1: 6, 2: 9 };
   let earned = 0;
@@ -56,9 +57,15 @@ async function mockGame(page, { coding = false } = {}) {
           : started
             ? "in_progress"
             : "available"
-        : id === 2 && solved.length === 2
-          ? "available"
-          : "locked",
+        : returning && id === 2
+          ? "completed"
+          : returning && id === 3
+            ? "available"
+            : returning && id === 5
+              ? "in_progress"
+              : id === 2 && solved.length === 2
+                ? "available"
+                : "locked",
     puzzles:
       id === 1
         ? puzzles.map((p) => ({
@@ -70,7 +77,9 @@ async function mockGame(page, { coding = false } = {}) {
             hint_prices: hintPrices[p.id],
             coin_reward: puzzleRewards[p.id],
           }))
-        : [],
+        : returning && id === 5
+          ? finalPuzzles.map((p) => ({ puzzle_id: p.id, solved: p.id === 9 }))
+          : [],
   });
   await page.route("**/api/**", async (route) => {
     const path = new URL(route.request().url()).pathname,
@@ -115,14 +124,17 @@ async function mockGame(page, { coding = false } = {}) {
       };
     else if (path.endsWith("/start")) {
       const id = Number(path.split("/")[3]);
-      if (id !== 1) {
+      if (missionProgress(id).status === "locked") {
         status = 403;
         body = { detail: "Mission locked" };
       } else {
-        started = true;
-        body = missionProgress(1);
+        if (id === 1) started = true;
+        body = missionProgress(id);
       }
     } else if (path === "/api/missions/1") body = { ...missions[0], puzzles };
+    else if (path === "/api/missions/2") body = { ...missions[1], puzzles: [] };
+    else if (path === "/api/missions/5")
+      body = { ...missions[4], puzzles: finalPuzzles };
     else if (/\/hints\/[1-3]$/.test(path) && method === "POST") {
       const id = Number(path.split("/")[3]);
       const index = Number(path.split("/").at(-1)) - 1;
@@ -381,7 +393,7 @@ test("coding lessons guide, save, unlock and replay", async ({ page }) => {
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
   await page.getByRole("link", { name: "Back to mission control" }).click();
-  await page.getByRole("link", { name: "Continue operation" }).click();
+  await page.getByRole("link", { name: "Resume operation" }).click();
   await consoleButton.click();
   await expect(editor).toHaveValue("decode64(encoded)");
   await expect(page.getByText("Pass the input variable.")).toBeVisible();
@@ -403,7 +415,7 @@ test("coding lessons guide, save, unlock and replay", async ({ page }) => {
     page.getByRole("heading", { name: "Mission accomplished." }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Next mission" }),
+    page.getByRole("link", { name: "Next: MISSION 2" }),
   ).toHaveAttribute("href", "#/missions/2");
   await expect(
     page.getByText("Your next mission is now unlocked.", { exact: false }),
@@ -451,6 +463,11 @@ test("pages, puzzle feedback, completion, rankings and logout", async ({
   await expect(
     page.getByRole("heading", { name: "Mission accomplished." }),
   ).toBeVisible();
+  await page.getByRole("link", { name: "Next: MISSION 2" }).click();
+  await expect(page).toHaveURL(/#\/missions\/2$/);
+  await expect(
+    page.getByRole("heading", { name: "MISSION 2", exact: true }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Leaderboard", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Leaderboard." }),
@@ -494,7 +511,7 @@ test("registration, locked route, browser back and expired session", async ({
   ).toBeVisible();
   await page.goto("/#/missions/3");
   await expect(
-    page.getByRole("heading", { name: "Mission unavailable" }),
+    page.getByRole("heading", { name: "MISSION 3 is locked" }),
   ).toBeVisible();
   await page.goBack();
   await expect(
@@ -577,7 +594,7 @@ test("map selection explains locks and opens available locations", async ({
   await expect(map).toBeVisible();
   const campaign = page.getByRole("region", { name: "Mission selection" });
   await campaign.getByRole("button", { name: /MISSION 3/ }).click();
-  await expect(detail).toContainText("future chapter");
+  await expect(detail).toContainText("Complete MISSION 2 to unlock");
   await expect(
     campaign.getByRole("button", { name: /MISSION 3/ }),
   ).toHaveAttribute("aria-pressed", "true");
@@ -585,16 +602,23 @@ test("map selection explains locks and opens available locations", async ({
   await expect(
     detail.getByRole("heading", { name: "MISSION 2", exact: true }),
   ).toBeVisible();
-  await expect(detail).toContainText("Clear location 01");
+  await expect(detail).toContainText("Complete MISSION 1 to unlock");
   await expect(detail.getByRole("link", { name: "Enter mission" })).toHaveCount(
     0,
   );
   await map.getByRole("button", { name: "Location 03:" }).click();
-  await expect(detail).toContainText("future chapter");
+  await expect(detail).toContainText("Complete MISSION 2 to unlock");
   const available = map.getByRole("button", { name: "Location 01:" });
   await available.focus();
   await page.keyboard.press("Enter");
   await expect(available).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    detail.getByRole("heading", { name: "MISSION 1", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    detail.getByRole("link", { name: "Enter mission" }),
+  ).toBeFocused();
   await expect(
     detail.getByRole("heading", { name: "MISSION 1", exact: true }),
   ).toBeVisible();
@@ -607,4 +631,48 @@ test("map selection explains locks and opens available locations", async ({
   await expect(
     page.getByRole("heading", { name: "Puzzle 1", exact: true }),
   ).toBeVisible();
+});
+
+test("returning player keeps Final Heist access and can resume from a copied link", async ({
+  page,
+}) => {
+  await mockGame(page, { returning: true });
+  await login(page);
+  const campaign = page.getByRole("region", { name: "Mission selection" });
+  await expect(
+    campaign.getByRole("button", { name: "MISSION 2 Complete" }),
+  ).toBeVisible();
+  await expect(
+    campaign.getByRole("button", { name: "MISSION 3 Available" }),
+  ).toBeVisible();
+  await expect(
+    campaign.getByRole("button", { name: "MISSION 4 Locked" }),
+  ).toBeVisible();
+  await campaign.getByRole("button", { name: "MISSION 5 In progress" }).click();
+  await expect(
+    page.getByRole("link", { name: "Resume mission" }),
+  ).toHaveAttribute("href", "#/missions/5");
+  await noOverflow(page);
+
+  await page.goto("/#/missions/4");
+  await expect(
+    page.getByRole("heading", { name: "MISSION 4 is locked" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Enter mission" }),
+  ).toHaveAttribute("href", "#/missions/3");
+
+  await page.goto("/#/missions/5");
+  await expect(
+    page.getByRole("heading", { name: "Puzzle 2", exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByLabel("Agent username").fill("test.agent");
+  await page.getByLabel("Password", { exact: true }).fill("password-12345");
+  await page.getByRole("button", { name: "Enter the operation" }).click();
+  await expect(page).toHaveURL(/#\/missions\/5$/);
+  await expect(
+    page.getByRole("heading", { name: "Puzzle 2", exact: true }),
+  ).toBeVisible();
+  await noOverflow(page);
 });

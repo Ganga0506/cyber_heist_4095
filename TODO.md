@@ -15,7 +15,7 @@ manual browser/keyboard/mobile acceptance remains below.
 ## 1. Agree on the contract and verify setup
 
 - [ ] Review the implemented endpoints and fields in `docs/API_CONTRACT.md` together.
-- [x] Implement the documented MVP default: mission order 1 -> 2 -> 5; missions 3 and 4 remain previews.
+- [x] Implement the original MVP route (1 -> 2 -> 5) and retain its unlocked Mission 5 access when upgrading existing players.
 - [x] Implement the documented bearer-token authentication and validation limits.
 - [ ] Verify `backend/requirements.txt` installs in a fresh environment; resolve any unavailable package names or versions.
 - [ ] Run the launcher end to end; check both URLs and Ctrl+C cleanup.
@@ -135,6 +135,6 @@ See [the console security runbook](docs/CONSOLE_SECURITY.md).
 
 ## Later
 
-- [ ] Make missions 3 and 4 playable and revise progression deliberately.
+- [x] Make missions 3 and 4 playable, update existing catalogs, and require both before Mission 5 for new players.
 - [ ] Decide whether hints, timers, a simulated terminal, or attempt history are needed.
 - [ ] Plan deployment configuration, HTTPS, abuse controls, and production authentication before publishing.
