@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
+from fastapi.security import HTTPAuthorizationCredentials
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -34,7 +35,7 @@ from schemas import (
 )
 from seed import DEMO_USERS, init_db, seed
 from database import SessionLocal
-from gameplay import MISSION_COIN_REWARD, accessible_mission, completed_mission_progress, current_user, router
+from gameplay import MISSION_COIN_REWARD, accessible_mission, bearer, completed_mission_progress, current_user, router
 from learning import lesson_for
 from economy import puzzle_reward_totals
 from google_signin import public_origin, router as google_router
@@ -56,6 +57,7 @@ SCORING_NOTE = (
     "Rank is based on lifetime puzzle and mission coins, then distinct solved puzzles and username. "
     "The legacy score field is calculated from puzzle_attempts."
 )
+LEADERBOARD_LIMIT = 100
 
 
 
@@ -178,7 +180,12 @@ def get_mission(mission_id: int, db: Session = Depends(get_db), user: User = Dep
 
 
 @app.get("/api/leaderboard", response_model=LeaderboardResponse)
-def leaderboard(db: Session = Depends(get_db)):
+def leaderboard(
+    db: Session = Depends(get_db),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+):
+    if PRODUCTION:
+        current_user(credentials=credentials, db=db)
     best_attempt = (
         db.query(
             PuzzleAttempt.user_id.label("user_id"),
@@ -206,6 +213,7 @@ def leaderboard(db: Session = Depends(get_db)):
         .outerjoin(puzzle_rewards, puzzle_rewards.c.user_id == User.id)
         .group_by(User.id, User.username, rewards.c.coins, puzzle_rewards.c.coins)
         .order_by(coins.desc(), solved.desc(), User.username.asc())
+        .limit(LEADERBOARD_LIMIT)
         .all()
     )
     entries = [

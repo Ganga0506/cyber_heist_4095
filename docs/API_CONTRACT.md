@@ -23,7 +23,7 @@ request/response schemas.
 | GET | `/api/health` | Current | None | Connection check |
 | GET | `/api/missions` | Current | None | Mission cards |
 | GET | `/api/missions/{mission_id}` | Current | Bearer | Metadata and puzzle instructions |
-| GET | `/api/leaderboard` | Current | None | Leaderboard |
+| GET | `/api/leaderboard` | Current | Bearer in production | Leaderboard |
 | GET | `/api/me/progress` | Current | Bearer | Saved mission statuses |
 | POST | `/api/auth/register` | Current | None | Create account |
 | POST | `/api/auth/login` | Current | None | Create session |
@@ -84,7 +84,7 @@ PlayerProgress = {
 | Health | `{"status":"ok","database":"connected"}` | 503: `{"detail":"Database unavailable"}` |
 | Missions | `MissionSummary[]` | Ordered by `mission_order`; empty list allowed |
 | Mission detail | `MissionDetail` | Puzzles ordered by `puzzle_order`; 404: `{"detail":"Mission not found"}` |
-| Leaderboard | `Leaderboard` | Lifetime puzzle and mission coins descending, then puzzles solved descending, then username ascending; ranks start at 1 |
+| Leaderboard | `Leaderboard` | Up to 100 entries. Lifetime puzzle and mission coins descending, then puzzles solved descending, then username ascending. Ranks start at 1. |
 | My progress | `PlayerProgress` | Ordered by mission order; 401 for missing/invalid bearer session |
 
 Scores sum each player's best correct points per puzzle. Repeated correct

@@ -32,6 +32,47 @@ Google requests use fixed provider URLs and disable redirects. SMTP and database
 destinations are controlled by operator configuration. Keep Phase 8's broader
 execution approval independent of these release criteria.
 
+## Persistent browser session evaluation
+
+Recommend a same-origin session cookie for the browser. It lets players refresh
+without signing in again and keeps the session identifier out of JavaScript.
+Cookies are sent automatically, so cookie-authenticated writes need CSRF
+protection. Script running in the game origin could still act as the user, so
+CSP and safe rendering remain important.
+[OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+
+- **Cookie and expiry.** After password or Google sign-in, issue a new random
+  session identifier and store its digest in the existing session table. Set
+  `__Host-cyberheist_session` with `Secure`, `HttpOnly`, `SameSite=Lax`,
+  `Path=/`, no `Domain`, and `Max-Age=28800`. Enforce the existing eight-hour
+  absolute expiry in the database. Refreshing or making requests does not
+  extend it. Use a same-origin HTTPS proxy for staging and browser acceptance.
+  [MDN Set-Cookie reference](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)
+- **Refresh and revocation.** Restore the UI session with a same-origin
+  `GET /api/me` on startup. Return account and CSRF data with `Cache-Control:
+  no-store` and keep the session identifier out of response bodies and logs.
+  Issue a fresh identifier on sign-in and revoke any session being replaced.
+  Logout revokes the current row before clearing its cookie. Logout-all and
+  password reset revoke every session for that account. Preserve existing MFA
+  session revocation rules. A protected request with an expired or revoked
+  cookie returns 401 and clears it.
+- **CSRF.** Return a random token bound to the session in the sign-in response
+  and session bootstrap. Keep it in frontend memory and require it in
+  `X-CSRF-Token` on every cookie-authenticated state-changing request. In
+  addition, require an exact match to the configured public `Origin` on unsafe
+  browser requests, including login, registration, recovery and Google session
+  exchange. Reject missing or mismatched origins before changing state. Keep
+  credentialed cross-origin CORS disabled. Preserve the narrowly scoped Google
+  callback with its existing one-time state, PKCE and nonce checks.
+  [OWASP CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
+- **Acceptance.** On same-origin HTTPS staging, test refresh and a new tab
+  after both sign-in methods, absolute expiry, single-session and all-session
+  logout, password-reset revocation, and cookie attributes. Check that a
+  request from another origin or with a missing or incorrect CSRF token
+  cannot buy hints, run or submit code, or change account state. Verify that
+  the Google callback and handoff still work and that valid same-origin writes
+  succeed.
+
 ## Deploy and verify
 
 1. Use a fresh dedicated database path with environment variables
@@ -75,6 +116,37 @@ execution approval independent of these release criteria.
    history scans. Verify the production configuration and run restore and
    incident drills in staging. Record the chosen data retention policy,
    alert owners, residual risks, and approval before opening public access.
+
+## Classroom launch
+
+For a 60-player classroom, set `CYBERHEIST_CLASSROOM_NETWORKS` on the backend
+to the school's confirmed public egress IPs or exact CIDRs, separated by commas,
+and restart the API before rehearsal. The address must match the trusted client
+address seen by Uvicorn through Caddy. If a CDN or another proxy is in front,
+verify that chain before enabling the allowance. Remove the setting when the
+classroom session ends. These allowances apply in production mode. Use a
+single API worker for the classroom rehearsal so the measured limits apply
+to the whole API process.
+
+If the school's public IP cannot be confirmed before the demo, use private
+access and stagger onboarding. Under the default shared-IP limit, start with
+groups of eight new registrations per minute, including the automatic sign-in
+and headroom for retries. Test the first group before opening the next.
+
+Each configured address gets 300 authentication and 1,800 gameplay requests
+per minute. Each username gets eight password sign-in attempts per minute
+per configured address. Other addresses retain the 20 and 120 IP limits. The API keeps four
+active authentication requests, four active console requests, and six other
+active API requests per process when classroom mode is configured. Eligible
+classroom requests can wait in bounded queues for up to 30 seconds.
+The console's per-account safeguards still apply. Keep the edge limits and
+test actual shared-network signup, login, and gameplay before students arrive.
+
+Use private access for the classroom deployment. Leave the SMTP settings unset
+and keep the recovery link disabled until users' email ownership and real
+recovery delivery have been verified. Ask players to use aliases they are
+comfortable sharing with the class. Production rankings require authentication
+and show the first 100 entries.
 
 ## Data protection and incident response
 

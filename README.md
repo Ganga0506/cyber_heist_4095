@@ -218,16 +218,41 @@ python -m pytest
 
 Tests use a temporary SQLite file. They do not read or write `backend/cyberheist.db`.
 
-From the `frontend` directory, run `npm run test:ui` for ten Playwright browser
-checks across desktop (1440px) and mobile (390px). The tests start their own Vite
-server on port 5178 and use controlled API responses without changing player data.
-They cover registration/login, puzzle feedback/completion, leaderboard/logout,
-locked routes, session expiry, offline retry, keyboard skip navigation, labels,
-guest route guards, map selection, and horizontal overflow. Welcome and map
-screenshots are saved under `test-results/`.
+From the `frontend` directory, run `npm run test:ui` for desktop (1440px) and
+mobile (390px) checks. Playwright starts Vite on port 5178. The original UI tests
+use controlled API responses. The demo journeys start a local FastAPI process
+and empty temporary database for each journey. They register new users, buy a
+hint, resume after refreshing, complete all six playable puzzles, and check the
+leaderboard and logout. The fixture stops its API process and removes its database
+after each run. Welcome and map screenshots are saved under `test-results/`.
 Windows uses installed Microsoft Edge; other platforms use Chromium (install it
 first with `npx playwright install chromium`). Set `PLAYWRIGHT_CHANNEL` to override
 the browser channel.
+
+### Run the demo acceptance suites
+
+Install backend dependencies in `backend/.venv` and frontend dependencies in
+`frontend`. For the browser journeys, set `DEMO_TEST_PYTHON` to the absolute
+path of your backend Python executable if you use a different environment.
+
+From `backend`, using the backend virtual environment:
+
+```shell
+python -m pytest -q tests/test_demo_security.py tests/test_demo_api.py tests/test_demo_leaderboard.py
+python -m pytest -q
+```
+
+From `frontend`:
+
+```shell
+npm run test:ui -- tests/demo-journeys.spec.js
+npm run build
+```
+
+The full backend run includes the provider and recovery fixture tests. Use the
+[production security checklist](docs/PRODUCTION_SECURITY.md) and
+[console operator drill](docs/CONSOLE_SECURITY.md#operator-drill) to verify
+Google sign-in, mail delivery, and console controls on HTTPS staging.
 
 ## Check the demo records
 
