@@ -2040,6 +2040,8 @@ html { scroll-padding-bottom: 86px; }
   border-color: #b7ecff;
 }
 .puzzle-guide { line-height: 1.6; }
+.puzzle-guide-action { display: flex; justify-content: center; }
+.puzzle-guide-action .button { max-width: 100%; text-align: center; }
 .puzzle-guide h4 { margin: 20px 0 4px; }
 .puzzle-guide ul, .puzzle-guide ol { margin: 4px 0; padding-inline-start: 24px; }
 .puzzle-guide li + li { margin-top: 4px; }

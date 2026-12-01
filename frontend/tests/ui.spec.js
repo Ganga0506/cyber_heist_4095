@@ -429,6 +429,21 @@ test("coding lessons guide, save, unlock and replay", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Submit code again" })).toBeVisible();
   await noOverflow(page);
 });
+
+test("guide submit action follows the description and stays centered", async ({ page }) => {
+  await mockGame(page, { coding: true });
+  await login(page);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto("/#/missions/1");
+    const guide = await page.locator(".puzzle-guide").boundingBox();
+    const description = await page.locator(".puzzle-guide > p").first().boundingBox();
+    const button = await page.getByRole("button", { name: "Open code editor to submit" }).boundingBox();
+    expect(button.y).toBeGreaterThanOrEqual(description.y + description.height);
+    expect(Math.abs(button.x + button.width / 2 - (guide.x + guide.width / 2))).toBeLessThan(2);
+    await noOverflow(page);
+  }
+});
 test("pages, puzzle feedback, completion, rankings and logout", async ({
   page,
 }) => {
