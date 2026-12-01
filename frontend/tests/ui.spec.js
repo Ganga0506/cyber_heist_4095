@@ -430,7 +430,7 @@ test("coding lessons guide, save, unlock and replay", async ({ page }) => {
   await noOverflow(page);
 });
 
-test("guide submit action follows the description and stays centered", async ({ page }) => {
+test("guide submit action sits evenly between lesson paragraphs", async ({ page }) => {
   await mockGame(page, { coding: true });
   await login(page);
   for (const width of [1280, 390]) {
@@ -438,9 +438,12 @@ test("guide submit action follows the description and stays centered", async ({ 
     await page.goto("/#/missions/1");
     const guide = await page.locator(".puzzle-guide").boundingBox();
     const description = await page.locator(".puzzle-guide > p").first().boundingBox();
+    const explanation = await page.locator(".puzzle-guide > p").nth(1).boundingBox();
     const button = await page.getByRole("button", { name: "Open code editor to submit" }).boundingBox();
-    expect(button.y).toBeGreaterThanOrEqual(description.y + description.height);
-    expect(Math.abs(button.x + button.width / 2 - (guide.x + guide.width / 2))).toBeLessThan(2);
+    const gapAbove = button.y - (description.y + description.height);
+    const gapBelow = explanation.y - (button.y + button.height);
+    expect(Math.abs(gapAbove - gapBelow)).toBeLessThan(2);
+    expect(Math.abs(button.x - guide.x)).toBeLessThan(2);
     await noOverflow(page);
   }
 });
