@@ -4,7 +4,7 @@ import { PuzzleWorkspace } from "../components/PuzzleWorkspace";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { CodeLesson } from "../components/CodeLesson";
-import { missionActions, missionPrerequisite, nextMission } from "../campaign";
+import { missionActions, missionPrerequisite } from "../campaign";
 
 export function MissionPage({
   id,
@@ -22,7 +22,8 @@ export function MissionPage({
     [selected, setSelected] = useState(0),
     [answers, setAnswers] = useState({}),
     [codeEdits, setCodeEdits] = useState({}),
-    [feedback, setFeedback] = useState({});
+    [feedback, setFeedback] = useState({}),
+    [completion, setCompletion] = useState(null);
   const saved = progress?.missions.find((m) => m.mission_id === id);
   async function load() {
     setLoading(true);
@@ -114,7 +115,19 @@ export function MissionPage({
     solved = puzzleProgress?.solved,
     complete = saved?.status === "completed";
   const lessons = mission.puzzles.filter((p) => p.lesson);
-  const next = nextMission(progress, mission.mission_order);
+  const next = progress?.missions.find(
+    (item) => item.mission_order > mission.mission_order &&
+      ["available", "in_progress"].includes(item.status),
+  );
+  const unlockedId = completion?.missionId === id
+    ? completion.unlockedIds[0]
+    : null;
+  const nextId = unlockedId ?? next?.mission_id;
+  const nextTitle = missions.find((item) => item.id === nextId)?.title ?? next?.title;
+  function recordCompletion(attempt) {
+    if (attempt.mission.status === "completed" && !attempt.already_solved)
+      setCompletion({ missionId: id, unlockedIds: attempt.unlocked_mission_ids });
+  }
   const lessonSolved = (p) =>
     saved?.puzzles.some((item) => item.puzzle_id === p.id && item.solved);
   async function submit(e) {
@@ -125,6 +138,7 @@ export function MissionPage({
         method: "POST",
         body: { answer: answers[puzzle.id] || "" },
       });
+      recordCompletion(result);
       setFeedback((old) => ({
         ...old,
         [puzzle.id]: {
@@ -178,7 +192,18 @@ export function MissionPage({
           <div className="victory-crest" aria-hidden="true">
             &#10003;
           </div>
-          <h2 id="victory-title">Mission accomplished.</h2>
+          <h2 id="victory-title">
+            {mission.mission_order === 5 ? "Campaign complete!" : "Mission accomplished."}
+          </h2>
+          <p>
+            {mission.mission_order === 5
+              ? "Congratulations! You completed the Cyber Heist campaign."
+              : unlockedId
+                ? `Congratulations! ${nextTitle} is unlocked.`
+                : nextId
+                  ? `Congratulations! Continue to ${nextTitle}.`
+                  : "Congratulations! Mission complete."}
+          </p>
           <div className="victory-rewards">
             <span>{mission.puzzles.length} puzzles cleared</span>
             {progress?.mission_coin_reward > 0 && (
@@ -200,10 +225,10 @@ export function MissionPage({
           )}
           <a
             className="button primary"
-            href={next ? `#/missions/${next.mission_id}` : "#/leaderboard"}
+            href={nextId && mission.mission_order !== 5 ? `#/missions/${nextId}` : "#/leaderboard"}
           >
-            {next
-              ? `${next.status === "in_progress" ? "Resume" : "Next"}: ${next.title}`
+            {nextId && mission.mission_order !== 5
+              ? `Go to ${nextTitle}`
               : "View leaderboard"}{" "}
             <span aria-hidden="true">&#9654;</span>
           </a>
@@ -290,6 +315,7 @@ export function MissionPage({
                   perform={perform}
                   refresh={refresh}
                   setNotice={setNotice}
+                  onAttempt={recordCompletion}
                 />
               ) : (
                 <>

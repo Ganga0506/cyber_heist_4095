@@ -167,16 +167,19 @@ for (const username of ["demo.reader", "demo.player"]) {
       page.getByRole("heading", { name: "Mission accomplished." }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: /^Next: THE PERIMETER/ }),
+      page.getByRole("link", { name: "Go to THE PERIMETER" }),
     ).toHaveAttribute("href", "#/missions/2");
+    await expect(page.getByText("Congratulations! THE PERIMETER is unlocked.")).toBeVisible();
     const answersByMission = [
       ["PERIM-KEY-17", "GET /status"],
       ["CAESAR", "vault"],
       ["2468", "auditor"],
       ["ACCESS-POINT-A1-PERIM-KEY-17", "ISOLATE-PRESERVE-REPORT"],
     ];
-    for (const [first, second] of answersByMission) {
-      await page.getByRole("link", { name: /^Next: / }).click();
+    const nextTitles = ["THE PERIMETER", "THE ENCRYPTION LAYER", "INSIDE THE SYSTEM", "THE FINAL HEIST"];
+    for (const [index, [first, second]] of answersByMission.entries()) {
+      const title = nextTitles[index];
+      await page.getByRole("link", { name: `Go to ${title}` }).click();
       await consoleButton.click();
       const answer = page.getByLabel("Submit your answer");
       const checkAnswer = page.getByRole("button", { name: "Check answer" });
@@ -189,9 +192,14 @@ for (const username of ["demo.reader", "demo.player"]) {
       await consoleButton.click();
       await answer.fill(second);
       await checkAnswer.click();
-      await expect(
-        page.getByRole("heading", { name: "Mission accomplished." }),
-      ).toBeVisible();
+      if (title === "THE FINAL HEIST") {
+        await expect(page.getByRole("heading", { name: "Campaign complete!" })).toBeVisible();
+        await expect(page.getByText("Congratulations! You completed the Cyber Heist campaign.")).toBeVisible();
+      } else {
+        await expect(page.getByRole("heading", { name: "Mission accomplished." })).toBeVisible();
+        await expect(page.getByText(`Congratulations! ${nextTitles[index + 1]} is unlocked.`)).toBeVisible();
+        await expect(page.getByRole("link", { name: `Go to ${nextTitles[index + 1]}` })).toBeVisible();
+      }
     }
     await page.getByRole("link", { name: "View leaderboard" }).click();
     await expect(

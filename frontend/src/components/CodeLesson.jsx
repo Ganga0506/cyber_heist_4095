@@ -12,6 +12,7 @@ export function CodeLesson({
   perform,
   refresh,
   setNotice,
+  onAttempt,
 }) {
   const { lesson } = puzzle;
   const [report, setReport] = useState(null);
@@ -32,6 +33,7 @@ export function CodeLesson({
       setSaved(true);
       setReport(action === "save" ? null : result);
       if (result.attempt) {
+        onAttempt(result.attempt);
         await refresh(token);
         if (
           result.attempt.coins_awarded > 0 ||

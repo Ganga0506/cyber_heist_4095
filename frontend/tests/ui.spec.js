@@ -177,12 +177,15 @@ async function mockGame(page, { coding = false, returning = false } = {}) {
               ],
             };
       if (action === "submit") {
+        const alreadySolved = solved.includes(id);
         const reward = passed ? completePuzzle(id) : 0;
         body.attempt = {
           is_correct: passed,
+          already_solved: alreadySolved,
           points_awarded: passed ? 100 : 0,
           coins_awarded: reward,
-          unlocked_mission_ids: solved.length === 2 ? [2] : [],
+          mission: missionProgress(1),
+          unlocked_mission_ids: reward && solved.length === 2 ? [2] : [],
         };
       }
     } else if (path.endsWith("/attempts") && method === "POST") {
@@ -415,7 +418,7 @@ test("coding lessons guide, save, unlock and replay", async ({ page }) => {
     page.getByRole("heading", { name: "Mission accomplished." }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Next: MISSION 2" }),
+    page.getByRole("link", { name: "Go to MISSION 2" }),
   ).toHaveAttribute("href", "#/missions/2");
   await expect(
     page.getByText("Your next mission is now unlocked.", { exact: false }),
@@ -463,7 +466,8 @@ test("pages, puzzle feedback, completion, rankings and logout", async ({
   await expect(
     page.getByRole("heading", { name: "Mission accomplished." }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Next: MISSION 2" }).click();
+  await expect(page.getByText("Congratulations! MISSION 2 is unlocked.")).toBeVisible();
+  await page.getByRole("link", { name: "Go to MISSION 2" }).click();
   await expect(page).toHaveURL(/#\/missions\/2$/);
   await expect(
     page.getByRole("heading", { name: "MISSION 2", exact: true }),
