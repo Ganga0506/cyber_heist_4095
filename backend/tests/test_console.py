@@ -9,6 +9,7 @@ from fastapi import HTTPException
 
 import console_guard
 import gameplay
+import learning
 from console_expression import ConsoleRejected, ConsoleTimeout, evaluate, parse_expression
 from console_guard import ConsoleGate
 from tests.test_gameplay import new_agent
@@ -42,6 +43,35 @@ def test_restricted_grammar_blocks_unsupported_constructs(client, code):
     assert result["cases"] and all(case["status"] == "skipped" and "output" not in case for case in result["cases"])
     assert result["attempt"]["points_awarded"] == 0
     assert result["attempt"]["unlocked_mission_ids"] == []
+
+
+@pytest.mark.parametrize(("code", "http_status"), [
+    ("import os", 200),
+    ("__import__('os')", 200),
+    ("encoded.__class__", 200),
+    ("open('fixture')", 200),
+    ("lower(encoded)", 200),
+    ("decode64(" * 13 + "encoded" + ")" * 13, 200),
+    ("decode64(\u212fncoded)", 200),
+    ("decode64(ｅncoded)", 200),
+    ("decode64(encoded)\x00", 422),
+    ("x" * 513, 422),
+    ("\U0001f600" * 300, 422),
+])
+def test_rejected_source_never_reaches_evaluator(client, monkeypatch, code, http_status):
+    headers = start_lesson(client)
+
+    def unexpected_evaluation(*_args, **_kwargs):
+        pytest.fail("Rejected source reached the evaluator")
+
+    monkeypatch.setattr(learning, "evaluate", unexpected_evaluation)
+    response = send_code(client, headers, "run", code)
+    assert response.status_code == http_status
+    if http_status == 200:
+        report = response.json()
+        assert report["status"] in {"blocked", "syntax_error"}
+        assert all(case["status"] == "skipped" for case in report["cases"])
+    assert client.get("/api/me/progress", headers=headers).json()["score"] == 0
 
 
 def test_bounded_source_and_runtime_values(client):
