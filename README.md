@@ -220,7 +220,7 @@ From the `frontend` directory, run `npm run test:ui` for desktop (1440px) and
 mobile (390px) checks. Playwright starts Vite on port 5178. The original UI tests
 use controlled API responses. The demo journeys start a local FastAPI process
 and empty temporary database for each journey. They register new users, buy a
-hint, resume after refreshing, complete all six playable puzzles, and check the
+hint, resume after refreshing, complete all ten playable puzzles, and check the
 leaderboard and logout. The fixture stops its API process and removes its database
 after each run. Welcome and map screenshots are saved under `test-results/`.
 Windows uses installed Microsoft Edge; other platforms use Chromium (install it

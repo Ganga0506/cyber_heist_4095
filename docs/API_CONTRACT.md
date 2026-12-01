@@ -144,7 +144,7 @@ completed keep that access and any completion credit. Progress is reconciled
 on login and progress reads. Missions 3 and 4 use the ordinary answer endpoint.
 
 Mission summaries remain public. Mission detail requires bearer auth and
-returns 403 for locked missions, including preview missions. A player's progress is always derived
+returns 403 for locked missions. A player's progress is always derived
 from their token, never a client-supplied user ID.
 
 `PlayerProgress` includes `score: integer` and `puzzles_solved: integer`.
@@ -275,8 +275,9 @@ evaluator failure returns 503 without overwriting a draft or awarding points.
 The [console security runbook](CONSOLE_SECURITY.md) documents the limits and the
 operator switch.
 
-Accounts start with 20 coins. The six playable puzzles award 6, 9, 12, 15, 18,
-and 21 coins on their first solve, including solves already on record. Each
+Accounts start with 20 coins. The puzzles in Missions 1, 2, and 5 award 6, 9,
+12, 15, 18, and 21 coins on their first solve, including solves already on
+record. The four puzzles in Missions 3 and 4 currently award no coins. Each
 completed MVP mission also earns a 10-coin bonus. The signed-in progress
 response returns the wallet and each accessible puzzle's `coin_reward`,
 `hint_prices`, and purchased hint text. Hints unlock sequentially. Both the
