@@ -324,7 +324,10 @@ export function MissionPage({
                 <>
                   {solved ? (
                     <div className="solved-message" role="status">
-                      ✓ Puzzle solved. You can check another answer without changing your score.
+                      <span aria-hidden="true">&#10003;</span>
+                      <span>
+                        <strong>Puzzle solved.</strong> You can check another answer without changing your score.
+                      </span>
                     </div>
                   ) : null}
                   <form onSubmit={submit} aria-busy={busy}>
@@ -351,21 +354,21 @@ export function MissionPage({
                       />
                       <div className="actions puzzle-actions">
                         <button
-                          className="primary"
+                          className={!solved || selected === mission.puzzles.length - 1 ? "primary" : undefined}
                           disabled={busy || !answers[puzzle.id]?.trim()}
                         >
                           {busy ? "Checking…" : solved ? "Check answer again" : "Check answer"} ↗
                         </button>
                         {solved && selected < mission.puzzles.length - 1 && (
-                          <button type="button" onClick={() => setSelected(selected + 1)}>
+                          <button className="primary" type="button" onClick={() => setSelected(selected + 1)}>
                             Next puzzle →
                           </button>
                         )}
                       </div>
                     </form>
-                  {feedback[puzzle.id] && (
+                  {feedback[puzzle.id] && !feedback[puzzle.id].correct && (
                     <p
-                      className={`answer-feedback ${feedback[puzzle.id].correct ? "correct" : "incorrect"}`}
+                      className="answer-feedback incorrect"
                       role="status"
                     >
                       {feedback[puzzle.id].text}

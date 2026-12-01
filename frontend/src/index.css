@@ -1,13 +1,13 @@
 ﻿:root {
   font-family: Inter, "Segoe UI", sans-serif;
   color: #e9edf4;
-  background: #09183d;
+  background: #0b0e14;
   font-synthesis: none;
   line-height: 1.6;
   color-scheme: dark;
-  --muted: #b0c5ec;
-  --accent: #8de5ff;
-  --border: #355491;
+  --muted: #9aa6b8;
+  --accent: #c5f277;
+  --border: #272e3a;
   --gold: #ffdd56;
 }
 * {

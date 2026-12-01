@@ -26,7 +26,6 @@
           <span>Climb the ranks</span>
         </div>
       </div>
-      <div className="welcome-city" aria-hidden="true" />
     </section>
   );
 }
