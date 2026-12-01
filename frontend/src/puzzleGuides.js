@@ -3,10 +3,43 @@ const http = "https://www.rfc-editor.org/rfc/rfc9110.html";
 const incident = "https://csrc.nist.gov/pubs/sp/800/61/r3/final";
 
 export const topics = {
+  binary: {
+    title: "Binary encoding",
+    explanation: "Binary is a way to represent numbers with bits. Each bit has a place value. A 1 includes that value, and a 0 skips it. To encode letters, both sides need to agree on how numbers map to letters.",
+    fact: "Five bits can represent 32 distinct values, enough to number all 26 English letters.",
+    example: "With weights 8, 4, 2, 1, the bits 0110 give 4 + 2 = 6. With A=1, that maps to F.",
+    related: ["base64", "shift"],
+    source: ["NIST ? Bit", "https://csrc.nist.gov/glossary/term/bit"],
+  },
+  phishing: {
+    title: "Phishing and impersonation",
+    explanation: "Phishing messages can imitate a trusted sender and ask recipients for sensitive information. Compare the complete sender domain against a trusted directory. A familiar name or a matching domain alone does not establish that a request is safe.",
+    fact: "The address shown on a link and the destination it opens are two separate pieces of information.",
+    example: "If campus.example is in the directory, campus-support.example is a different domain. A request to share a login code is a separate warning sign.",
+    related: ["domains"],
+    source: ["CISA ? Recognize and report phishing", "https://www.cisa.gov/secure-our-world/recognize-and-report-phishing"],
+  },
+  redirects: {
+    title: "HTTP redirects",
+    explanation: "An HTTP 302 response can point a client to a different URL through its Location header. That destination can redirect again. A 200 response means the request succeeded.",
+    fact: "A redirect can keep an old bookmark useful when a page moves to a new address.",
+    example: "GET /start ? 302 Location: /map\nGET /map ? 200\nThe second response ends the chain.",
+    related: ["headers", "requests"],
+    source: ["IETF ? HTTP semantics", http],
+  },
+  leastPrivilege: {
+    title: "Least privilege",
+    explanation: "Least privilege gives someone only the permissions needed to perform their task. Compare what each role can do with the actual task requirements.",
+    fact: "An account created to run a daily backup can be scoped to the files it backs up.",
+    example: "A person who only reads a schedule needs view access. A role that can also edit the schedule has an extra permission.",
+    related: ["roles"],
+    source: ["NIST ? Least privilege", "https://csrc.nist.gov/glossary/term/least_privilege"],
+  },
   base64: {
     title: "Base64",
     explanation:
       "Base64 represents bytes using printable characters. Decoding reverses that representation. Anyone with the encoded value can decode it, so Base64 provides no secrecy.",
+    fact: "Base64 uses four characters to represent three full bytes of input.",
     example: "Q0FU → CAT",
     related: ["functions", "tokens"],
     source: ["Python documentation · Base64", python + "library/base64.html"],
@@ -61,7 +94,8 @@ export const topics = {
   requests: {
     title: "Request logs and status codes",
     explanation:
-      "An access log can record a timestamp, method, path, and response status. The method describes the requested operation, the path identifies the resource, and the status describes the result. A 200 means the request succeeded. A health check is a request used to monitor service availability.",
+      "An access log can record a timestamp, method, path, and response status. The method describes the requested operation, the path identifies the resource, and the status describes the result. A 200 means the request succeeded. A 401 means the request lacked valid authentication credentials. A health check is a request used to monitor service availability.",
+    fact: "One page load can produce many log entries as the browser requests its images, styles, and other resources.",
     example: "09:15 GET /catalog 200\nMethod and path: GET /catalog",
     related: ["headers", "incidentResponse"],
     source: ["IETF · HTTP semantics", http],
@@ -70,6 +104,7 @@ export const topics = {
     title: "Caesar shift",
     explanation:
       "A Caesar cipher shifts every letter by the same number of positions. The alphabet wraps at its ends. To recover the original text, move each letter the same distance in the opposite direction.",
+    fact: "With a 26-letter alphabet, there are only 25 nonzero shifts to try.",
     example: "Forward by 2: Y → A\nReverse that shift: A → Y",
     related: ["base64", "hashes"],
     source: [
@@ -78,9 +113,10 @@ export const topics = {
     ],
   },
   hashes: {
-    title: "SHA-256 and digest prefixes",
+    title: "SHA-256 and file integrity",
     explanation:
-      "SHA-256 maps bytes to a fixed-size digest. A hexadecimal representation displays that digest using digits 0–9 and letters a–f. The prefix is its opening characters. A match on a short prefix alone can occur for different inputs.",
+      "SHA-256 maps bytes to a fixed-size digest. A hexadecimal representation displays that digest using digits 0–9 and letters a–f. Comparing digests helps detect file changes. Short matching fragments can narrow the candidates. A full trusted digest provides a stronger integrity check.",
+    fact: "A SHA-256 digest takes 64 hexadecimal characters to display, whether the input is one byte or a whole file.",
     example: "SHA-256 of the UTF-8 text abc begins ba7816bf.",
     related: ["base64", "shift"],
     source: [
@@ -104,6 +140,7 @@ export const topics = {
     title: "Roles and permissions",
     explanation:
       "Role-based access control assigns permissions to roles. A permission says which action a role may perform, sometimes under a condition such as a time window.",
+    fact: "A person can keep the same account when changing teams while gaining a different set of permissions through their new role.",
     example:
       "Editor: publish = yes\nViewer: publish = no\nThe Editor role has publish permission.",
     related: ["conditions", "incidentResponse"],
@@ -128,6 +165,7 @@ export const topics = {
     title: "Incident containment and evidence",
     explanation:
       "Containment limits an incident's spread or impact. Preserving evidence keeps investigation material available. Reporting gets the observation to the person or team responsible for coordinating the response.",
+    fact: "The moment someone notices an incident and the moment it began can be different. A timeline can record both.",
     example:
       "In a tabletop exercise, responders record what they observed and when, then share those facts through the incident reporting process.",
     related: ["requests", "roles"],
@@ -138,88 +176,38 @@ export const topics = {
 export const guides = {
   "1:1:code": {
     topics: ["base64", "functions"],
-    steps: [
-      "Run the starter to see how the test runner reports the expected and actual values.",
-      "Identify the input variable in the objective and use it as the argument to the decoder.",
-      "Run the tests again and submit once the expression handles each input.",
-    ],
   },
   "1:2:code": {
     topics: ["domains", "comparison"],
-    steps: [
-      "Identify the two values that represent the observed and trusted domains.",
-      "Bring both inputs to the same letter case, then compare their complete values.",
-      "Run the tests and check that changed or extra domain labels return False.",
-    ],
   },
   "1:1": {
-    topics: ["base64", "functions"],
-    steps: [
-      "Find the encoded string in the briefing.",
-      "Decode it and submit the resulting text in the requested format.",
-    ],
+    topics: ["binary"],
   },
   "1:2": {
-    topics: ["domains", "comparison"],
-    steps: [
-      "Find the domain in the fictional message.",
-      "Compare it with the context in the briefing and pick the label for the discrepancy.",
-    ],
+    topics: ["phishing", "domains"],
   },
   "2:1": {
-    topics: ["headers", "requests"],
-    steps: [
-      "Locate the header named in the instructions.",
-      "Copy the value after its colon into the answer console.",
-    ],
+    topics: ["redirects", "headers"],
   },
   "2:2": {
-    topics: ["requests", "headers"],
-    steps: [
-      "Read each log entry as a timestamp, method, path, and status.",
-      "Apply both filters in the briefing and submit the method and path from the matching row.",
-    ],
+    topics: ["requests"],
   },
   "3:1": {
-    topics: ["shift", "base64"],
-    steps: [
-      "Find the shift amount and direction in the briefing.",
-      "Move each letter in the opposite direction, wrapping at the end of the alphabet when needed.",
-    ],
+    topics: ["shift"],
   },
   "3:2": {
-    topics: ["hashes", "base64"],
-    steps: [
-      "Treat each supplied label as its own exact string.",
-      "Compare the opening hexadecimal characters of each label's digest with the given prefix.",
-    ],
+    topics: ["hashes"],
   },
   "4:1": {
-    topics: ["conditions", "comparison"],
-    steps: [
-      "Read the fictional condition and identify the value that makes it true.",
-      "Submit the value in the format requested in the briefing.",
-    ],
+    topics: ["roles"],
   },
   "4:2": {
-    topics: ["roles", "conditions"],
-    steps: [
-      "Identify the permission and time window the briefing asks about.",
-      "Check the matching permission for each role and submit the allowed role.",
-    ],
+    topics: ["leastPrivilege", "roles"],
   },
   "5:1": {
-    topics: ["tokens", "base64", "headers"],
-    steps: [
-      "Use the briefing to find the two earlier values and their order.",
-      "Join the values with the separator specified in the instructions.",
-    ],
+    topics: ["shift", "redirects"],
   },
   "5:2": {
-    topics: ["incidentResponse", "requests"],
-    steps: [
-      "Read the fictional incident and identify which choices limit the impact and preserve evidence.",
-      "Pick the option that also passes the observation to the response team.",
-    ],
+    topics: ["incidentResponse"],
   },
 };

@@ -34,7 +34,7 @@ def send_code(client, headers, action, code):
     "[encoded]", "encoded + encoded", "decode64(" * 13 + "encoded" + ")" * 13,
     r'"\ud800"',
 ])
-def test_restricted_grammar_blocks_unsupported_constructs(client, code):
+def test_restricted_grammar_blocks_unsupported_constructs(coding_lessons, client, code):
     headers = start_lesson(client)
     response = send_code(client, headers, "submit", code)
     assert response.status_code == 200
@@ -58,7 +58,7 @@ def test_restricted_grammar_blocks_unsupported_constructs(client, code):
     ("x" * 513, 422),
     ("\U0001f600" * 300, 422),
 ])
-def test_rejected_source_never_reaches_evaluator(client, monkeypatch, code, http_status):
+def test_rejected_source_never_reaches_evaluator(coding_lessons, client, monkeypatch, code, http_status):
     headers = start_lesson(client)
 
     def unexpected_evaluation(*_args, **_kwargs):
@@ -74,7 +74,7 @@ def test_rejected_source_never_reaches_evaluator(client, monkeypatch, code, http
     assert client.get("/api/me/progress", headers=headers).json()["score"] == 0
 
 
-def test_bounded_source_and_runtime_values(client):
+def test_bounded_source_and_runtime_values(coding_lessons, client):
     headers = start_lesson(client)
     for code in ("x" * 513, "\u00e9" * 512 + "x", "\U0001f600" * 300):
         assert send_code(client, headers, "save", code).status_code == 422
@@ -85,7 +85,7 @@ def test_bounded_source_and_runtime_values(client):
     assert result["cases"][-1]["output"] == "<note>"
 
 
-def test_kill_switch_and_deadline_preserve_drafts_and_scores(client, monkeypatch, caplog):
+def test_kill_switch_and_deadline_preserve_drafts_and_scores(coding_lessons, client, monkeypatch, caplog):
     headers = start_lesson(client)
     other = start_lesson(client, "other.agent")
     monkeypatch.setenv("CYBERHEIST_CONSOLE_MODE", "disabled")

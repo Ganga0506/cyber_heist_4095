@@ -14,7 +14,7 @@ const scenes = [
   {
     title: "Your first assignment",
     message:
-      "I'll brief you at every challenge. Run tests to see what your code does, and use the hint shop if you get stuck. Ready to find out who locked the city down?",
+      "I'll brief you at every challenge. Use the guide to learn the rules, work through the clues, and submit what you uncover. Ready to find out who locked the city down?",
   },
 ];
 

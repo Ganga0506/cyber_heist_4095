@@ -15,8 +15,20 @@ from sqlalchemy.orm import sessionmaker
 from database import Base, get_db
 from console_guard import ConsoleGate
 from main import app
+from learning import LESSONS
 from seed import seed
 from tests.db_utils import make_engine
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure(config):
+    if config.option.basetemp is None:
+        # Give each run its own directory so pytest never has to remove a previous run's files.
+        cache = config.rootpath / ".pytest_cache"
+        cache.mkdir(exist_ok=True)
+        run = TemporaryDirectory(prefix="backend-", dir=cache, ignore_cleanup_errors=True)
+        config.add_cleanup(run.cleanup)
+        config.option.basetemp = str(Path(run.name) / "tmp")
 
 
 @pytest.fixture
@@ -75,3 +87,13 @@ def auth_headers(client):
     response = client.post("/api/auth/login", json={"username": "nova.agent", "password": "dev-only-nova"})
     assert response.status_code == 200
     return {"Authorization": "Bearer " + response.json()["access_token"]}
+
+
+@pytest.fixture
+def coding_lessons(monkeypatch):
+    """Exercise the optional console path with a coding catalog."""
+    def lesson_for(puzzle):
+        return LESSONS.get(puzzle.puzzle_order) if puzzle.mission_id == 1 else None
+
+    monkeypatch.setattr("main.lesson_for", lesson_for)
+    monkeypatch.setattr("gameplay.lesson_for", lesson_for)

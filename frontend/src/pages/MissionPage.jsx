@@ -330,7 +330,7 @@ export function MissionPage({
                   <form onSubmit={submit} aria-busy={busy}>
                       <label htmlFor="answer">Submit your answer</label>
                       <p id="answer-help" className="muted">
-                        Use the puzzle guide to find the answer. Capitalization
+                        Submit the format requested in the briefing. Capitalization
                         and surrounding spaces don’t matter.
                       </p>
                       <input

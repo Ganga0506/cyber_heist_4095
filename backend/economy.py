@@ -8,42 +8,41 @@ from models import Mission, Puzzle, PuzzleAttempt
 CHALLENGES = {
     (1, 1): (
         6, (3, 5, 8),
-        ("Run the starter and compare the test outputs.",
-         "Replace the quoted example with the variable encoded. Leave the variable unquoted.",
-         "Enter decode64(encoded) to decode the current test input."),
+        ("Each five-bit group maps to one letter.",
+         "A 0 contributes nothing to the total.",
+         "On scrap paper, write the total for each group before consulting the alphabet."),
     ),
     (1, 2): (
         9, (4, 7, 10),
-        ("Compare the two domains using ==.",
-         "Call lower on each variable before comparing them. Both sides can contain uppercase letters.",
-         "Use lower(sender_domain) == lower(trusted_domain)."),
+        ("Read the part after @ on each row.",
+         "Uppercase and lowercase letters represent the same domain.",
+         "Mark the sender and message criteria in separate columns, then look for an overlap."),
     ),
     (2, 1): (
         12, (5, 9, 13),
-        ("Separate the status line, headers, and body.",
-         "Find the line that starts with X-Access-Key.",
-         "Copy only the value after the colon, including its hyphens."),
+        ("Start from the path in the briefing, even if it appears later in the table.",
+         "A Location value names another row by its path.",
+         "Write your visited paths in order and use the status column to check where to stop."),
     ),
     (2, 2): (
         15, (6, 11, 16),
-        ("The three lines each end with a response status.",
-         "Exclude the health check and any line with status 401.",
-         "Copy the method and path of the remaining 200 line, leaving off its time and status."),
+        ("Keep a separate tally for each device.",
+         "Leave routine status checks out of your tally.",
+         "At each successful login, check how many failures that device already had."),
     ),
     (5, 1): (
         18, (7, 13, 19),
-        ("You need one token from each earlier mission.",
-         "Use the decoded access note before the X-Access-Key value.",
-         "Join the two values with just one hyphen and keep their existing internal hyphens."),
+        ("A forward shift is undone by moving the opposite way.",
+         "Decode the tag before using the route table.",
+         "Check both columns of each candidate row before copying its route ID."),
     ),
     (5, 2): (
         21, (8, 15, 22),
-        ("Look for the option that contains the incident and protects evidence.",
-         "Discard options that erase evidence or ignore the event.",
-         "Choose the label that isolates the machine, preserves evidence, and reports the issue."),
+        ("Start times can depend on another action finishing.",
+         "Draw an arrow from a prerequisite card to the card that depends on it.",
+         "Cross out each card once it is placed, then see which remaining dependencies are satisfied."),
     ),
 }
-
 
 def challenge(mission, puzzle):
     return CHALLENGES.get((mission.mission_order, puzzle.puzzle_order), (0, (), ())) if mission.is_mvp else (0, (), ())

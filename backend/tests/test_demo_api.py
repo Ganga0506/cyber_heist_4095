@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from models import Puzzle
 from security import hash_solution
 from seed import DEMO_PUZZLES
-from tests.test_gameplay import SOLUTIONS, new_agent, result, submit_puzzle
+from tests.test_gameplay import new_agent, result, submit_puzzle
 
 
 def test_demo_catalog_and_full_puzzle_progression(demo_client):
@@ -28,25 +28,14 @@ def test_demo_catalog_and_full_puzzle_progression(demo_client):
         detail = client.get(f"/api/missions/{mission_id}", headers=headers).json()
         for puzzle in detail["puzzles"]:
             puzzle_id = puzzle["id"]
-            coding = puzzle_id in SOLUTIONS
-            answer = next(item["answer"] for item in DEMO_PUZZLES if item["id"] == puzzle_id)
-            correct = None if coding else answer
-            for rejected in ('"ordinary wrong"' if coding else "ordinary wrong", "雪 🦆 [!?]"):
+            assert puzzle["lesson"] is None
+            correct = next(item["answer"] for item in DEMO_PUZZLES if item["id"] == puzzle_id)
+            for rejected in ("ordinary wrong", "? ?? [!?]"):
                 response = submit_puzzle(client, headers, puzzle_id, rejected)
                 assert response.status_code == 200
                 assert not result(response)["is_correct"]
             assert submit_puzzle(client, headers, puzzle_id, "x" * 4097).status_code == 422
             assert client.get("/api/me/progress", headers=headers).json()["score"] == expected_score
-
-            if coding:
-                code_url = f"/api/puzzles/{puzzle_id}/code"
-                assert client.post(code_url, headers=headers, json={
-                    "action": "save", "code": SOLUTIONS[puzzle_id],
-                }).json() == {"saved": True}
-                assert client.post(code_url, headers=headers, json={
-                    "action": "run", "code": SOLUTIONS[puzzle_id],
-                }).json()["passed"]
-                assert client.get("/api/me/progress", headers=headers).json()["score"] == expected_score
 
             expected_score += puzzle["points"]
             solved = result(submit_puzzle(client, headers, puzzle_id, correct))

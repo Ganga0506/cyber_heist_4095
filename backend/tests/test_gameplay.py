@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from gameplay import token_digest
-from models import AuthSession, Mission, PuzzleAttempt, UserProgress, utc_now
+from models import AuthSession, Mission, Puzzle, PuzzleAttempt, UserProgress, utc_now
 from seed import DEMO_PUZZLES, seed
 
 
@@ -24,10 +24,8 @@ SOLUTIONS = {1: "decode64(encoded)", 2: "lower(sender_domain) == lower(trusted_d
 
 
 def submit_puzzle(client, headers, puzzle_id, answer):
-    if puzzle_id in SOLUTIONS:
-        code = SOLUTIONS[puzzle_id] if answer is None else answer
-        return client.post(f"/api/puzzles/{puzzle_id}/code", headers=headers,
-                           json={"action": "submit", "code": code})
+    if answer is None:
+        answer = next(puzzle["answer"] for puzzle in DEMO_PUZZLES if puzzle["id"] == puzzle_id)
     return client.post(f"/api/puzzles/{puzzle_id}/attempts", headers=headers,
                        json={"answer": answer})
 
@@ -63,7 +61,7 @@ def test_fresh_campaign_and_repeat_scoring(client):
             assert result(wrong)["points_awarded"] == 0
             assert result(wrong)["unlocked_mission_ids"] == []
             answer = next(p["answer"] for p in DEMO_PUZZLES if p["id"] == puzzle["id"])
-            submission = submit_puzzle(client, headers, puzzle_id, None if puzzle_id in SOLUTIONS else "  " + answer.upper() + "  ")
+            submission = submit_puzzle(client, headers, puzzle_id, "  " + answer.upper() + "  ")
             assert submission.status_code == 200, submission.text
             assert result(submission)["is_correct"]
             assert result(submission)["points_awarded"] == puzzle["points"]
@@ -74,7 +72,7 @@ def test_fresh_campaign_and_repeat_scoring(client):
                 assert saved["status"] == "in_progress"
                 assert [p["solved"] for p in saved["puzzles"]] == [True, False]
                 assert client.post(f"/api/missions/{mission_id}/start", headers=headers).json() == saved
-            repeat = result(submit_puzzle(client, headers, puzzle_id, None if puzzle_id in SOLUTIONS else answer))
+            repeat = result(submit_puzzle(client, headers, puzzle_id, answer))
             assert repeat["already_solved"] and repeat["points_awarded"] == 0
             assert repeat["total_score"] == total
             assert repeat["coins_awarded"] == 0
@@ -107,7 +105,7 @@ def test_catalog_upgrade_preserves_final_heist(client, seeded_session, final_sta
 
     def solve(puzzle_id):
         puzzle = next(p for p in DEMO_PUZZLES if p["id"] == puzzle_id)
-        response = submit_puzzle(client, headers, puzzle_id, puzzle["answer"] if puzzle_id not in SOLUTIONS else None)
+        response = submit_puzzle(client, headers, puzzle_id, puzzle["answer"])
         assert response.status_code == 200
         assert result(response)["is_correct"]
         return result(response)
@@ -132,6 +130,11 @@ def test_catalog_upgrade_preserves_final_heist(client, seeded_session, final_sta
     before = progress()
     assert before["missions"][4]["status"] == final_status
     before_ranking = ranking()
+    legacy_puzzle = seeded_session.get(Puzzle, 9)
+    legacy_puzzle.title = "Demo: Join the Tokens"
+    legacy_puzzle.instructions = "Original briefing"
+    legacy_puzzle.solution_hash = "old hash"
+    seeded_session.commit()
     counts = [seeded_session.query(model).count() for model in (Mission, UserProgress, PuzzleAttempt)]
     for _ in range(2):
         seed(seeded_session, demo=False)
@@ -141,6 +144,10 @@ def test_catalog_upgrade_preserves_final_heist(client, seeded_session, final_sta
         assert after["score"] == before["score"] and after["coins"] == before["coins"]
         assert ranking() == before_ranking
         assert [seeded_session.query(model).count() for model in (Mission, UserProgress, PuzzleAttempt)] == counts
+
+    assert legacy_puzzle.title == "Vault Route"
+    assert legacy_puzzle.instructions != "Original briefing"
+    assert legacy_puzzle.solution_hash != "old hash"
 
     for mission_id in (3, 4, 5):
         summary = client.get("/api/missions").json()[mission_id - 1]
@@ -203,8 +210,8 @@ def test_simultaneous_correct_answers_award_once(client):
 def test_attempt_rejects_client_controlled_game_state(client, field, value):
     headers = new_agent(client)
     client.post("/api/missions/1/start", headers=headers)
-    response = client.post("/api/puzzles/1/code", headers=headers,
-                           json={"action": "submit", "code": SOLUTIONS[1], field: value})
+    response = client.post("/api/puzzles/1/attempts", headers=headers,
+                           json={"answer": DEMO_PUZZLES[0]["answer"], field: value})
     assert response.status_code == 422
     progress = client.get("/api/me/progress", headers=headers).json()
     assert progress["score"] == 0
@@ -247,7 +254,7 @@ def test_answers_and_locked_attempts_preserve_other_player_progress(client):
     assert client.get("/api/me/progress", headers=other).json() == other_before
 
 
-def test_coding_lesson_feedback_drafts_and_replay(client):
+def test_coding_lesson_feedback_drafts_and_replay(coding_lessons, client):
     headers = new_agent(client)
     other = new_agent(client, "other.agent")
     client.post("/api/missions/1/start", headers=headers)
@@ -288,10 +295,10 @@ def test_hint_wallet_is_private_and_retry_safe(client):
     other = new_agent(client, "other.agent")
     client.post("/api/missions/1/start", headers=headers)
     detail = client.get("/api/missions/1", headers=headers).json()
-    assert detail["puzzles"][0]["lesson"]["hint_count"] == 3
-    assert "hints" not in detail["puzzles"][0]["lesson"]
+    assert detail["puzzles"][0]["lesson"] is None
+    assert "hints" not in detail["puzzles"][0]
     assert client.post("/api/puzzles/1/hints/2", headers=headers).status_code == 409
-    assert client.post("/api/puzzles/2/hints/1", headers=headers).status_code == 403
+    assert client.post("/api/puzzles/3/hints/1", headers=headers).status_code == 403
     assert client.get("/api/me/progress", headers=headers).json()["coins"] == 20
 
     def purchase(_):

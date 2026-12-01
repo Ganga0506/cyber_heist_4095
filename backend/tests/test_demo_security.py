@@ -88,7 +88,7 @@ def test_form_text_validation_preserves_password_punctuation(demo_client):
     }).status_code == 200
 
 
-def test_only_run_and_submit_evaluate_console_inputs(demo_client, monkeypatch):
+def test_only_run_and_submit_evaluate_console_inputs(coding_lessons, demo_client, monkeypatch):
     client, _ = demo_client
     headers = new_agent(client)
     other = new_agent(client, "another.agent")
@@ -128,7 +128,7 @@ def test_only_run_and_submit_evaluate_console_inputs(demo_client, monkeypatch):
     ("decode64(encoded); True", "blocked"),
     ("x" * 513, None),
 ])
-def test_console_rejection_preserves_progress_and_allows_retry(demo_client, expression, expected_status):
+def test_console_rejection_preserves_progress_and_allows_retry(coding_lessons, demo_client, expression, expected_status):
     client, _ = demo_client
     headers = new_agent(client)
     assert client.post("/api/missions/1/start", headers=headers).status_code == 200
@@ -169,7 +169,7 @@ def test_console_admission_with_a_classroom_burst():
     assert not gate.active
 
 
-def test_sixty_students_from_one_school_address(demo_client, monkeypatch):
+def test_sixty_students_from_one_school_address(coding_lessons, demo_client, monkeypatch):
     client, _ = demo_client
     monkeypatch.setenv("CYBERHEIST_CLASSROOM_NETWORKS", "192.0.2.60")
     app = RequestGuard(client.app, production=True)

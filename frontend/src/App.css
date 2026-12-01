@@ -1894,9 +1894,8 @@ footer {
 }
 
 /* Campaign lobby and match-style shell. */
-:root { --campaign-art: url("./assets/campaign-art.jpg"); }
 .welcome-city {
-  background: var(--campaign-art) 70% center / cover;
+  background: radial-gradient(ellipse at 75% 30%, #3169b0, #111d45 75%);
   border: 2px solid #699fff;
   box-shadow: 0 8px #0b1535, 0 18px 40px #08183f80;
 }
@@ -1934,7 +1933,7 @@ footer {
   display: flex; align-items: center; padding: clamp(22px, 5vw, 66px);
   overflow: hidden; border: 2px solid #699fff; border-radius: 22px 7px;
   background: linear-gradient(95deg, #09204ff5 0%, #0c275bd9 25%, #11275a14 69%),
-    var(--campaign-art, radial-gradient(ellipse at 80% 35%, #2d8de0, #172256 75%));
+    radial-gradient(ellipse at 80% 35%, #2566ad, #172256 75%);
   background-size: cover; background-position: center;
   box-shadow: 0 8px #0b1535, 0 18px 40px #08183f80;
 }
@@ -2023,22 +2022,21 @@ html { scroll-padding-bottom: 86px; }
   .mission-tools { grid-column: 1; }
 }
 
-.puzzle-views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 0;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #689afb;
+.puzzle-guide {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #567ec5;
+  line-height: 1.6;
 }
-.puzzle-views button[aria-pressed="true"] {
-  background: #b7ecff;
-  color: #08132e;
-  border-color: #b7ecff;
+.puzzle-guide summary {
+  width: fit-content;
+  padding: 8px 14px;
+  border: 1px solid #699fff;
+  border-radius: 8px;
+  color: #dce9ff;
+  cursor: pointer;
+  font-weight: 800;
 }
-.puzzle-guide { line-height: 1.6; }
-.puzzle-guide-action { margin-bottom: 1em; }
-.puzzle-guide-action .button { max-width: 100%; }
 .puzzle-guide h4 { margin: 20px 0 4px; }
 .puzzle-guide ul, .puzzle-guide ol { margin: 4px 0; padding-inline-start: 24px; }
 .puzzle-guide li + li { margin-top: 4px; }
@@ -2053,7 +2051,7 @@ html { scroll-padding-bottom: 86px; }
   font: inherit;
   text-align: start;
 }
-.puzzle-guide pre {
+.puzzle-guide pre, .puzzle-briefing pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   padding: 12px;
@@ -2078,7 +2076,7 @@ html { scroll-padding-bottom: 86px; }
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--campaign-art) center / cover;
+  background: radial-gradient(ellipse at 75% 35%, #234f90, #111c48 70%);
   animation: story-pan 4s ease-out both;
 }
 .story-shot-0 { background-position: left center; }

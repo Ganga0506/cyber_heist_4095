@@ -40,10 +40,12 @@ The story has five missions, in this order:
 | 1 | THE SETUP | Encoding and Digital Forensics | Yes |
 | 2 | THE PERIMETER | Networking and HTTP | Yes |
 | 3 | THE ENCRYPTION LAYER | Cryptography and Hashing | Yes |
-| 4 | INSIDE THE SYSTEM | Code Analysis and Access Control | Yes |
+| 4 | INSIDE THE SYSTEM | Access Control and Least Privilege | Yes |
 | 5 | THE FINAL HEIST | Integrated Cybersecurity Challenges | Yes |
 
-New players follow 1 -> 2 -> 3 -> 4 -> 5. Solve every puzzle in a mission to unlock the next. Players who already unlocked Mission 5 keep access, saved completion, and rewards. Normal API startup enables Missions 3 and 4 in existing catalogs and preserves their mission and puzzle IDs.
+Each mission has two puzzles students can solve from the clues and submit through the answer form. The guide teaches the relevant cyber concept with a worked example using different clues.
+
+New players follow 1 -> 2 -> 3 -> 4 -> 5. Solve every puzzle in a mission to unlock the next. Normal API startup refreshes the built-in catalog in place so returning players keep their progress and rewards.
 
 ## Folder structure
 

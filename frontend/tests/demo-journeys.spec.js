@@ -126,29 +126,15 @@ for (const username of ["demo.reader", "demo.player"]) {
     });
     await continueOperation.click();
 
-    const guide = page.getByRole("button", { name: "Guide", exact: true });
-    const consoleButton = page.getByRole("button", { name: "Answer console" });
-    const editor = page.getByLabel("Python expression");
-    const firstSolution = "decode64(encoded)";
-    await page.getByRole("button", { name: "Base64", exact: true }).focus();
+    const guide = page.locator(".puzzle-guide summary");
+    await expect(page.getByLabel("Submit your answer")).toBeVisible();
+    await guide.focus();
     await page.keyboard.press("Enter");
-    await expect(
-      page.getByRole("heading", { name: "Base64", exact: true }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Back to puzzle guide" }).click();
+    await expect(page.getByRole("heading", { name: "Binary encoding" })).toBeVisible();
+    await guide.click();
     await page.getByRole("button", { name: /Buy hint 1/ }).click();
     const ownedHint = page.locator(".hint-owned");
     await expect(ownedHint).toHaveCount(1);
-    await page.getByRole("button", { name: "Open code editor to submit" }).click();
-    await editor.fill(firstSolution);
-    await page.getByRole("button", { name: "Run tests" }).click();
-    await expect(page.getByText("All tests passed.")).toBeVisible();
-    await guide.click();
-    await expect(editor).toBeHidden();
-    await consoleButton.click();
-    await expect(editor).toHaveValue(firstSolution);
-    await expect(page.getByText("All tests passed.")).toBeVisible();
-
     await page.reload();
     if (!page.url().includes("#/login")) await page.goto("/#/login");
     await page.getByLabel("Agent username").fill(username);
@@ -156,31 +142,17 @@ for (const username of ["demo.reader", "demo.player"]) {
     await page.getByRole("button", { name: "Enter the operation" }).click();
     await continueOperation.click();
     await expect(ownedHint).toHaveCount(1);
-    await consoleButton.click();
-    await expect(editor).toHaveValue(firstSolution);
-    await page.getByRole("button", { name: "Submit code" }).click();
-    await page.getByRole("button", { name: "Next puzzle" }).click();
-    await consoleButton.click();
-    await editor.fill("lower(sender_domain) == lower(trusted_domain)");
-    await page.getByRole("button", { name: "Submit code" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Mission accomplished." }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Go to THE PERIMETER" }),
-    ).toHaveAttribute("href", "#/missions/2");
-    await expect(page.getByText("Congratulations! THE PERIMETER is unlocked.")).toBeVisible();
     const answersByMission = [
-      ["PERIM-KEY-17", "GET /status"],
-      ["CAESAR", "vault"],
-      ["2468", "auditor"],
-      ["ACCESS-POINT-A1-PERIM-KEY-17", "ISOLATE-PRESERVE-REPORT"],
+      ["SKY", "L2"],
+      ["T9", "D4"],
+      ["CAESAR", "FERN"],
+      ["C9", "SCRIBE"],
+      ["N3", "RIEV"],
     ];
-    const nextTitles = ["THE PERIMETER", "THE ENCRYPTION LAYER", "INSIDE THE SYSTEM", "THE FINAL HEIST"];
+    const nextTitles = ["THE SETUP", "THE PERIMETER", "THE ENCRYPTION LAYER", "INSIDE THE SYSTEM", "THE FINAL HEIST"];
     for (const [index, [first, second]] of answersByMission.entries()) {
       const title = nextTitles[index];
-      await page.getByRole("link", { name: `Go to ${title}` }).click();
-      await page.getByRole("button", { name: "Open answer form to submit" }).click();
+      if (index > 0) await page.getByRole("link", { name: `Go to ${title}` }).click();
       const answer = page.getByLabel("Submit your answer");
       const checkAnswer = page.getByRole("button", { name: "Check answer" });
       await answer.fill("wrong 🦆");
@@ -189,7 +161,6 @@ for (const username of ["demo.reader", "demo.player"]) {
       await answer.fill(first);
       await checkAnswer.click();
       await page.getByRole("button", { name: "Next puzzle" }).click();
-      await page.getByRole("button", { name: "Open answer form to submit" }).click();
       await answer.fill(second);
       await checkAnswer.click();
       if (title === "THE FINAL HEIST") {
@@ -216,6 +187,6 @@ for (const username of ["demo.reader", "demo.player"]) {
     await expect(
       page.getByRole("heading", { name: "Welcome back, agent" }),
     ).toBeVisible();
-    await expect(consoleButton).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Answer console" })).toHaveCount(0);
   });
 }

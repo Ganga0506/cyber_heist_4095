@@ -54,7 +54,9 @@ EXTRA_CASES = {
 
 
 def lesson_for(puzzle):
-    return LESSONS.get(puzzle.puzzle_order) if puzzle.mission_id == 1 else None
+    if puzzle.mission_id == 1 and puzzle.title.startswith("Demo: "):
+        return LESSONS.get(puzzle.puzzle_order)
+    return None
 
 
 LESSON_FUNCTIONS = {1: frozenset({"decode64"}), 2: frozenset({"lower"})}
