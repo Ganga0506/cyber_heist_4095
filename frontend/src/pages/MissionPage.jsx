@@ -4,9 +4,11 @@ import { PuzzleWorkspace } from "../components/PuzzleWorkspace";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { CodeLesson } from "../components/CodeLesson";
+import { missionActions, missionPrerequisite, nextMission } from "../campaign";
 
 export function MissionPage({
   id,
+  missions,
   token,
   progress,
   busy,
@@ -15,6 +17,7 @@ export function MissionPage({
   setNotice,
 }) {
   const [mission, setMission] = useState(null),
+    [locked, setLocked] = useState(false),
     [loading, setLoading] = useState(true),
     [selected, setSelected] = useState(0),
     [answers, setAnswers] = useState({}),
@@ -24,16 +27,22 @@ export function MissionPage({
   async function load() {
     setLoading(true);
     await perform(async () => {
-      const started = await api(`/missions/${id}/start`, {
-        token,
-        method: "POST",
-      });
+      let started;
+      try {
+        started = await api(`/missions/${id}/start`, { token, method: "POST" });
+      } catch (error) {
+        if (error.status !== 403) throw error;
+        setLocked(true);
+        return;
+      }
+      setLocked(false);
       const detail = await api(`/missions/${id}`, { token });
       await refresh(token);
       setMission(detail);
-      const firstUnsolved = started.puzzles.findIndex((p) => !p.solved);
-      if (detail.puzzles.some((p) => p.lesson) && firstUnsolved >= 0)
-        setSelected(firstUnsolved);
+      const firstUnsolved = detail.puzzles.findIndex((p) =>
+        started.puzzles.some((item) => item.puzzle_id === p.id && !item.solved),
+      );
+      setSelected(Math.max(0, firstUnsolved));
     });
     setLoading(false);
   }
@@ -58,34 +67,54 @@ export function MissionPage({
         Retrieving mission briefing…
       </div>
     );
-  if (!mission)
+  if (!mission) {
+    const entry = missions.find((item) => item.id === id);
+    const prerequisite = locked && missionPrerequisite(missions, entry);
+    const prerequisiteStatus = progress?.missions.find(
+      (item) => item.mission_id === prerequisite?.id,
+    )?.status;
+    const action = missionActions[prerequisiteStatus];
     return (
       <section className="empty panel">
-        <h1>Mission unavailable</h1>
-        <p>
-          Complete the previous mission to unlock access. Missions 3 and 4 are
-          coming soon.
-        </p>
+        <h1>
+          {locked
+            ? `${entry?.title ?? "Mission"} is locked`
+            : "Mission unavailable"}
+        </h1>
+        {locked && (
+          <p>
+            {prerequisite
+              ? `Complete ${prerequisite.title} to unlock this mission.`
+              : "Check mission control for available missions."}
+          </p>
+        )}
         <div className="actions">
+          {action && (
+            <a
+              className="button primary"
+              href={`#/missions/${prerequisite.id}`}
+            >
+              {action} ↗
+            </a>
+          )}
           <a className="button" href="#/">
             Back to missions
           </a>
-          <button disabled={busy} onClick={load}>
-            Retry briefing
-          </button>
+          {!locked && (
+            <button disabled={busy} onClick={load}>
+              Retry briefing
+            </button>
+          )}
         </div>
       </section>
     );
+  }
   const puzzle = mission.puzzles[selected],
     puzzleProgress = saved?.puzzles.find((p) => p.puzzle_id === puzzle?.id),
     solved = puzzleProgress?.solved,
     complete = saved?.status === "completed";
   const lessons = mission.puzzles.filter((p) => p.lesson);
-  const nextMission = progress?.missions.find(
-    (item) =>
-      item.mission_order > mission.mission_order &&
-      ["available", "in_progress"].includes(item.status),
-  );
+  const next = nextMission(progress, mission.mission_order);
   const lessonSolved = (p) =>
     saved?.puzzles.some((item) => item.puzzle_id === p.id && item.solved);
   async function submit(e) {
@@ -114,7 +143,7 @@ export function MissionPage({
               ? "Puzzle cleared!"
               : result.unlocked_mission_ids.length
                 ? "Mission complete. Your next mission is now unlocked."
-                : "Operation complete. You cracked the final vault!"}
+                : "Mission complete."}
             {result.coins_awarded > 0 && (
               <>
                 {" "}
@@ -171,13 +200,11 @@ export function MissionPage({
           )}
           <a
             className="button primary"
-            href={
-              nextMission
-                ? `#/missions/${nextMission.mission_id}`
-                : "#/leaderboard"
-            }
+            href={next ? `#/missions/${next.mission_id}` : "#/leaderboard"}
           >
-            {nextMission ? "Next mission" : "View leaderboard"}{" "}
+            {next
+              ? `${next.status === "in_progress" ? "Resume" : "Next"}: ${next.title}`
+              : "View leaderboard"}{" "}
             <span aria-hidden="true">&#9654;</span>
           </a>
         </section>

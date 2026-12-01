@@ -27,8 +27,8 @@ SEED_SQL = ROOT / "database" / "seed.sql"
 EXPECTED_MISSIONS = [
     ("THE SETUP", True),
     ("THE PERIMETER", True),
-    ("THE ENCRYPTION LAYER", False),
-    ("INSIDE THE SYSTEM", False),
+    ("THE ENCRYPTION LAYER", True),
+    ("INSIDE THE SYSTEM", True),
     ("THE FINAL HEIST", True),
 ]
 
@@ -245,8 +245,12 @@ def test_seed_sql_matches_python_and_loads(tmp_path):
     connection.execute("PRAGMA foreign_keys = ON")
     connection.executescript(SCHEMA_SQL.read_text(encoding="utf-8"))
     connection.executescript(SEED_SQL.read_text(encoding="utf-8"))
-    # A second run must not create extra rows.
+    # Reapplying the SQL upgrades the old catalog without inserting extra rows.
+    connection.execute("UPDATE missions SET is_mvp = 0, description = 'Original preview' WHERE mission_order IN (3, 4)")
     connection.executescript(SEED_SQL.read_text(encoding="utf-8"))
+    assert connection.execute(
+        "SELECT COUNT(*) FROM missions WHERE description = 'Original preview'"
+    ).fetchone()[0] == 0
 
     engine = make_engine(tmp_path / "from_python.db")
     Base.metadata.create_all(bind=engine)

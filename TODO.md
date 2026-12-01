@@ -15,7 +15,7 @@ manual browser/keyboard/mobile acceptance remains below.
 ## 1. Agree on the contract and verify setup
 
 - [ ] Review the implemented endpoints and fields in `docs/API_CONTRACT.md` together.
-- [x] Implement the documented MVP default: mission order 1 -> 2 -> 5; missions 3 and 4 remain previews.
+- [x] Implement the original MVP route (1 -> 2 -> 5) and retain its unlocked Mission 5 access when upgrading existing players.
 - [x] Implement the documented bearer-token authentication and validation limits.
 - [ ] Verify `backend/requirements.txt` installs in a fresh environment; resolve any unavailable package names or versions.
 - [ ] Run the launcher end to end; check both URLs and Ctrl+C cleanup.
@@ -73,7 +73,7 @@ keyboard skip navigation, guest route guards, map selection, and horizontal over
 ## 5. Integration and acceptance
 
 - [x] Register -> login -> start mission 1 -> wrong answer -> correct answers -> unlock mission 2.
-- [x] Complete mission 2 -> unlock mission 5 -> finish the MVP.
+- [x] Complete missions 2, 3, and 4 in order to unlock mission 5 for new players.
 - [x] Refresh, log in again if needed, and verify saved puzzle/mission progress.
 - [x] Verify repeat answers do not inflate leaderboard totals.
 - [x] Verify a second account cannot read or modify another player's progress.
@@ -166,11 +166,11 @@ See [the console security runbook](docs/CONSOLE_SECURITY.md).
 ### Four automated test entry points
 
 - [x] **Security — `backend/tests/test_demo_security.py`.** Cover authentication and form-input defenses, console rejection and resource limits, plain-text output at the API boundary, cross-account access controls, and score integrity. Use inert test inputs and assert safe responses and unchanged state on rejection.
-- [x] **API and puzzles — `backend/tests/test_demo_api.py`.** Exercise application endpoints, including disabled feature responses, and use the existing provider fixture tests for enabled flows. Cover correct, wrong, unusual, and oversized submissions on every playable puzzle. Verify mission progression, scoring, preview access controls, and preview fixtures.
+- [x] **API and puzzles — `backend/tests/test_demo_api.py`.** Exercise application endpoints, including disabled feature responses, and use the existing provider fixture tests for enabled flows. Cover correct, wrong, unusual, and oversized submissions on every playable puzzle. Verify mission progression, scoring, and the newly playable Mission 3 and 4 fixtures.
 - [x] **User experience — `frontend/tests/demo-journeys.spec.js`.** Follow two independent demo users through registration, sign-in, all playable missions, hints, guide/console switching, completion, refresh/resume, and logout. Check feedback, keyboard use, and desktop/mobile layouts against a live local API.
 - [x] **Leaderboard — `backend/tests/test_demo_leaderboard.py`.** Start with an empty leaderboard. Register multiple fresh users, earn different scores via the normal gameplay endpoints, and verify ranks, ties, and displayed totals. Confirm wrong answers, repeats, and concurrent submissions cannot inflate scores or expose private account fields.
 - [x] Run all four suites with disposable databases, synthetic accounts, and isolated browser state. Fixture teardown removes temporary accounts, scores, and databases, including after failures.
-- [x] Document the test commands in [README.md](README.md#run-the-demo-acceptance-suites). The local verification passed 72 backend tests, 20 browser tests, and the frontend production build.
+- [x] Document the test commands in [README.md](README.md#run-the-demo-acceptance-suites). The current local verification passes 84 backend tests, 22 browser tests, and the frontend production build.
 - [ ] Record a final acceptance run against the deployed demo configuration once staging is available.
 
 ## 11. Classroom launch and production review
@@ -188,7 +188,8 @@ See [the console security runbook](docs/CONSOLE_SECURITY.md).
 
 ## Later
 
+- [x] Make missions 3 and 4 playable, update existing catalogs, and require both before Mission 5 for new players.
+- [ ] Decide whether hints, timers, a simulated terminal, or attempt history are needed.
 - [x] Evaluate persistent sign-in and document expiry, revocation, and CSRF protections in [Production security](docs/PRODUCTION_SECURITY.md#persistent-browser-session-evaluation).
 - [ ] Implement and verify the documented same-origin browser session cookie on HTTPS staging.
-- [ ] Make missions 3 and 4 playable and revise progression deliberately.
 - [ ] Plan deployment configuration, HTTPS, abuse controls, and production authentication before publishing.

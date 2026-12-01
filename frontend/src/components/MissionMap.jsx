@@ -1,4 +1,6 @@
-﻿const locations = {
+import { missionLabels } from "../campaign";
+
+const locations = {
   1: { x: 25, y: 80, name: "THE OUTSKIRTS", type: "gate" },
   2: { x: 72, y: 55, name: "THE CHECKPOINT", type: "tower" },
   3: { x: 16, y: 40, name: "CIPHER QUARTER", type: "tower" },
@@ -49,11 +51,10 @@ function Landmark({ type }) {
     </svg>
   );
 }
-export function MissionMap({ missions, progress, selectedId, onSelect }) {
-  const firstComplete =
-    progress?.missions.find((m) => m.mission_id === 1)?.status === "completed";
-  const secondComplete =
-    progress?.missions.find((m) => m.mission_id === 2)?.status === "completed";
+export function MissionMap({ missions, states, selectedId, onSelect }) {
+  const route = missions.filter(
+    (mission) => mission.is_mvp && locations[mission.id],
+  );
   return (
     <section className="world-map" aria-label="Interactive mission map">
       <div className="map-caption">
@@ -135,23 +136,20 @@ export function MissionMap({ missions, progress, selectedId, onSelect }) {
             strokeOpacity=".35"
             strokeWidth="2"
           />
-          <path
-            d="M170 640C120 520 435 610 490 440S240 340 299 128"
-            className="map-road-shadow"
-          />
-          <path
-            d="M170 640C120 520 435 610 490 440S240 340 299 128"
-            className="map-road"
-          />
-          <path
-            d="M170 640C120 520 435 610 490 440"
-            className={`map-road ${firstComplete ? "cleared" : "pending"}`}
-          />
-          <path
-            d="M490 440C545 270 240 340 299 128"
-            className={`map-road ${secondComplete ? "cleared" : "pending"}`}
-          />
-          <path d="M320 350 109 320M410 270 578 200" className="future-road" />
+          {route.slice(1).map(({ id }, index) => {
+            const from = locations[route[index].id];
+            const to = locations[id];
+            const path = `M${from.x * 6.8} ${from.y * 8} L${to.x * 6.8} ${to.y * 8}`;
+            return (
+              <g key={id}>
+                <path d={path} className="map-road-shadow" />
+                <path
+                  d={path}
+                  className={`map-road ${states[route[index].id] === "completed" && states[id] !== "locked" ? "cleared" : "pending"}`}
+                />
+              </g>
+            );
+          })}
           <g fill="#6cbaa0" opacity=".5">
             <path d="m90 560 12-22 12 22Z" />
             <path d="m100 580 12-22 12 22Z" />
@@ -163,15 +161,16 @@ export function MissionMap({ missions, progress, selectedId, onSelect }) {
         {missions.map((m) => {
           const point = locations[m.id];
           if (!point) return null;
-          const saved = progress?.missions.find((p) => p.mission_id === m.id),
-            state = !m.is_mvp ? "future" : saved?.status || "locked";
+          const state = states[m.id];
           return (
             <button
               key={m.id}
+              type="button"
+              aria-controls="location-detail"
               style={{ left: `${point.x}%`, top: `${point.y}%` }}
               className={`map-node ${state} ${selectedId === m.id ? "selected" : ""}`}
               aria-pressed={selectedId === m.id}
-              aria-label={`Location ${String(m.mission_order).padStart(2, "0")}: ${m.title}, ${state.replaceAll("_", " ")}`}
+              aria-label={`Location ${String(m.mission_order).padStart(2, "0")}: ${m.title}, ${missionLabels[state]}`}
               onClick={() => onSelect(m.id)}
             >
               <span className="node-marker">
@@ -183,17 +182,7 @@ export function MissionMap({ missions, progress, selectedId, onSelect }) {
               </span>
               <Landmark type={point.type} />
               <span className="node-title">{point.name}</span>
-              <span className="node-state">
-                {state === "future"
-                  ? "COMING SOON"
-                  : state === "locked"
-                    ? "LOCKED"
-                    : state === "completed"
-                      ? "CLEARED"
-                      : state === "in_progress"
-                        ? "RESUME"
-                        : "ENTER TERRITORY"}
-              </span>
+              <span className="node-state">{missionLabels[state]}</span>
             </button>
           );
         })}
@@ -208,11 +197,11 @@ export function MissionMap({ missions, progress, selectedId, onSelect }) {
         </span>
         <span>
           <i className="legend-complete" />
-          Cleared
+          Complete
         </span>
         <span>
           <i />
-          Locked / future
+          Locked
         </span>
       </div>
     </section>

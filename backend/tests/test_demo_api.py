@@ -23,7 +23,7 @@ def test_demo_catalog_and_full_puzzle_progression(demo_client):
     assert client.get("/api/me", headers=headers).json()["username"] == "fresh.agent"
 
     expected_score = 0
-    for mission_id in (1, 2, 5):
+    for mission_id in (1, 2, 3, 4, 5):
         assert client.post(f"/api/missions/{mission_id}/start", headers=headers).status_code == 200
         detail = client.get(f"/api/missions/{mission_id}", headers=headers).json()
         for puzzle in detail["puzzles"]:
@@ -54,16 +54,15 @@ def test_demo_catalog_and_full_puzzle_progression(demo_client):
             repeat = result(submit_puzzle(client, headers, puzzle_id, correct))
             assert repeat["already_solved"] and repeat["points_awarded"] == 0
 
-    for mission_id in (3, 4):
-        assert client.get(f"/api/missions/{mission_id}", headers=headers).status_code == 403
-        assert client.post(f"/api/missions/{mission_id}/start", headers=headers).status_code == 403
+    for mission_id in (1, 2, 3, 4, 5):
+        assert client.get(f"/api/missions/{mission_id}", headers=headers).status_code == 200
     assert client.post("/api/auth/logout-all", headers=headers).status_code == 204
     assert client.get("/api/me", headers=headers).status_code == 401
 
 
 @pytest.mark.parametrize("puzzle", [p for p in DEMO_PUZZLES if p["mission_id"] in (3, 4)],
                          ids=lambda p: str(p["id"]))
-def test_preview_puzzle_fixture(demo_client, puzzle):
+def test_newly_playable_puzzle_fixture(demo_client, puzzle):
     _, engine = demo_client
     with Session(engine) as session:
         stored = session.get(Puzzle, puzzle["id"])

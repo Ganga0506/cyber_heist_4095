@@ -21,10 +21,10 @@ and [API contract](API_CONTRACT.md) for implemented behavior.
   coverage confirms partial-mission resume after logout/login, rejection of
   client-supplied scoring/identity/status fields, and isolation of another
   player's progress after correct answers and blocked attempts.
-- Registration, bearer-token login/current-user/logout, and persisted 24-hour sessions.
+- Registration, bearer-token login/current-user/logout, and persisted eight-hour sessions.
 - Mission dashboard, start/resume, puzzle forms, answer feedback, saved progress, and leaderboard.
-- Server-side answer validation, one effective award per puzzle, and mission progression 1 -> 2 -> 5.
-- Existing demo progress reconciles from solved puzzles; missions 3 and 4 stay previews.
+- Server-side answer validation, one effective award per puzzle, and mission progression 1 -> 2 -> 3 -> 4 -> 5 for new players.
+- Existing demo progress reconciles from solved puzzles; players who already unlocked Mission 5 retain access while Missions 3 and 4 are playable for new players.
 - Startup creates the session table and seeds missing demo data without deleting player records.
 - API tests cover the full game loop, wrong/repeated/concurrent answers, locked missions, validation, session expiry/revocation, and player isolation.
 - Frontend browser layout and keyboard checks are recorded under Task 4 above.

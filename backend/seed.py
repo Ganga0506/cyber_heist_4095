@@ -93,24 +93,22 @@ DEMO_MISSIONS = [
         "title": "THE ENCRYPTION LAYER",
         "description": (
             "Decode a short cipher and compare a hash prefix to recover a "
-            "hidden word. This mission introduces cryptography and hashing. "
-            "It is planned after the first MVP."
+            "hidden word. This mission introduces cryptography and hashing."
         ),
         "topic": "Cryptography and Hashing",
         "mission_order": 3,
-        "is_mvp": False,
+        "is_mvp": True,
     },
     {
         "id": 4,
         "title": "INSIDE THE SYSTEM",
         "description": (
             "Read fictional program logic and a small access policy. This "
-            "mission introduces code analysis and access control. It is "
-            "planned after the first MVP."
+            "mission introduces code analysis and access control."
         ),
         "topic": "Code Analysis and Access Control",
         "mission_order": 4,
-        "is_mvp": False,
+        "is_mvp": True,
     },
     {
         "id": 5,
@@ -305,10 +303,8 @@ DEMO_ATTEMPTS = [
     (5, 9, True, 150, datetime(2026, 3, 5, 9, 10, 0)),
 ]
 
-# Sample snapshots only. The app does not enforce an unlock rule yet.
-# pixel.fox has mission 3 available after mission 2, which illustrates a 1-to-5 path.
-# glitch.moth has mission 5 in progress while missions 3 and 4 stay locked,
-# which illustrates one possible MVP path. Neither pattern is final.
+# Sample snapshots: pixel.fox is on the full route, and glitch.moth
+# retains their Mission 5 access from the original route.
 DEMO_PROGRESS = [
     (1, 1, "completed", datetime(2026, 3, 1, 10, 10, 0)),
     (1, 2, "in_progress", None),
@@ -386,6 +382,9 @@ def seed(session: Session, *, demo: bool = True) -> None:
                     created_at=CATALOG_TIME,
                 )
             )
+        elif row["mission_order"] in (3, 4) and not exists.is_mvp:
+            exists.is_mvp = row["is_mvp"]
+            exists.description = row["description"]
     session.flush()
 
     for row in DEMO_PUZZLES:
@@ -480,7 +479,7 @@ def render_seed_sql() -> str:
             ]
         )
 
-    lines.append("-- Five missions. is_mvp = 1 marks the first playable subset.")
+    lines.append("-- Five playable missions.")
     for row in DEMO_MISSIONS:
         lines.extend(
             [
@@ -496,7 +495,13 @@ def render_seed_sql() -> str:
             ]
         )
 
-    lines.append("-- Two demo puzzles for every mission.")
+    for row in DEMO_MISSIONS:
+        if row["mission_order"] in (3, 4):
+            lines.append(
+                f"UPDATE missions SET is_mvp = 1, description = {_quote(row['description'])} "
+                f"WHERE mission_order = {row['mission_order']} AND is_mvp = 0;"
+            )
+    lines.extend(["", "-- Two demo puzzles for every mission."])
     for row in DEMO_PUZZLES:
         lines.extend(
             [

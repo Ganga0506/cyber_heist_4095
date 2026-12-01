@@ -39,13 +39,11 @@ The story has five missions, in this order:
 | --- | --- | --- | --- |
 | 1 | THE SETUP | Encoding and Digital Forensics | Yes |
 | 2 | THE PERIMETER | Networking and HTTP | Yes |
-| 3 | THE ENCRYPTION LAYER | Cryptography and Hashing | Later |
-| 4 | INSIDE THE SYSTEM | Code Analysis and Access Control | Later |
+| 3 | THE ENCRYPTION LAYER | Cryptography and Hashing | Yes |
+| 4 | INSIDE THE SYSTEM | Code Analysis and Access Control | Yes |
 | 5 | THE FINAL HEIST | Integrated Cybersecurity Challenges | Yes |
 
-The first playable version focuses on The Setup, The Perimeter, and The Final Heist. All five missions are already stored so the later two are not forgotten.
-
-MVP progression is 1 -> 2 -> 5. Solve every puzzle in a mission to unlock the next MVP mission. Missions 3 and 4 remain locked previews. Existing demo progress is reconciled from solved puzzles on login.
+New players follow 1 -> 2 -> 3 -> 4 -> 5. Solve every puzzle in a mission to unlock the next. Players who already unlocked Mission 5 keep access, saved completion, and rewards. Normal API startup enables Missions 3 and 4 in existing catalogs and preserves their mission and puzzle IDs.
 
 ## Folder structure
 
@@ -187,8 +185,8 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173). The dev server proxies `/ap
 
 Guests see a welcome screen and login/registration links. After login, mission
 control becomes an interactive city map: select a location to inspect its clues,
-lock requirements, saved progress, and start/resume action. The map path follows
-missions 1 -> 2 -> 5, with 3 and 4 shown as future districts. The leaderboard is
+lock requirements, saved progress, and start/resume action. The map connects
+all five missions and displays the player's saved access. The leaderboard is
 also available from the signed-in navigation. Direct links to missions or the
 leaderboard show the login form for guests. Public API endpoints retain their
 existing contract; the frontend does not request mission or leaderboard data
@@ -222,7 +220,7 @@ From the `frontend` directory, run `npm run test:ui` for desktop (1440px) and
 mobile (390px) checks. Playwright starts Vite on port 5178. The original UI tests
 use controlled API responses. The demo journeys start a local FastAPI process
 and empty temporary database for each journey. They register new users, buy a
-hint, resume after refreshing, complete all six playable puzzles, and check the
+hint, resume after refreshing, complete all ten playable puzzles, and check the
 leaderboard and logout. The fixture stops its API process and removes its database
 after each run. Welcome and map screenshots are saved under `test-results/`.
 Windows uses installed Microsoft Edge; other platforms use Chromium (install it

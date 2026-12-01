@@ -122,7 +122,7 @@ for (const username of ["demo.reader", "demo.player"]) {
     await page.getByRole("button", { name: "Create account & enter" }).click();
     await page.getByRole("link", { name: "Skip intro" }).click();
     const continueOperation = page.getByRole("link", {
-      name: "Continue operation",
+      name: /^(Continue|Resume) operation/,
     });
     await continueOperation.click();
 
@@ -167,14 +167,16 @@ for (const username of ["demo.reader", "demo.player"]) {
       page.getByRole("heading", { name: "Mission accomplished." }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Next mission" }),
+      page.getByRole("link", { name: /^Next: THE PERIMETER/ }),
     ).toHaveAttribute("href", "#/missions/2");
     const answersByMission = [
       ["PERIM-KEY-17", "GET /status"],
+      ["CAESAR", "vault"],
+      ["2468", "auditor"],
       ["ACCESS-POINT-A1-PERIM-KEY-17", "ISOLATE-PRESERVE-REPORT"],
     ];
     for (const [first, second] of answersByMission) {
-      await page.getByRole("link", { name: "Next mission" }).click();
+      await page.getByRole("link", { name: /^Next: / }).click();
       await consoleButton.click();
       const answer = page.getByLabel("Submit your answer");
       const checkAnswer = page.getByRole("button", { name: "Check answer" });

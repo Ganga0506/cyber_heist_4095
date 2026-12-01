@@ -6,8 +6,8 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from gameplay import token_digest
-from models import AuthSession, utc_now
-from seed import DEMO_PUZZLES
+from models import AuthSession, Mission, PuzzleAttempt, UserProgress, utc_now
+from seed import DEMO_PUZZLES, seed
 
 
 def new_agent(client, name="fresh.agent"):
@@ -37,7 +37,7 @@ def result(response):
     return data.get("attempt", data)
 
 
-def test_full_mvp_loop_and_repeat_scoring(client):
+def test_fresh_campaign_and_repeat_scoring(client):
     headers = new_agent(client)
     progress = client.get("/api/me/progress", headers=headers).json()
     assert progress["score"] == 0
@@ -46,8 +46,12 @@ def test_full_mvp_loop_and_repeat_scoring(client):
     assert client.get("/api/missions/2", headers=headers).status_code == 403
     assert client.post("/api/puzzles/1/attempts", headers=headers, json={"answer": "wrong"}).status_code == 409
     total = 0
-    rewards = iter((6, 9, 12, 15, 18, 21))
-    for mission_id, next_id in [(1, 2), (2, 5), (5, None)]:
+    rewards = iter((6, 9, 12, 15, 0, 0, 0, 0, 18, 21))
+    for mission_id, next_id in [(1, 2), (2, 3), (3, 4), (4, 5), (5, None)]:
+        if next_id:
+            assert client.post(f"/api/missions/{next_id}/start", headers=headers).status_code == 403
+        if mission_id < 5:
+            assert client.get("/api/missions/5", headers=headers).status_code == 403
         assert client.post(f"/api/missions/{mission_id}/start", headers=headers).status_code == 200
         detail = client.get(f"/api/missions/{mission_id}", headers=headers)
         assert detail.status_code == 200, detail.text
@@ -55,7 +59,9 @@ def test_full_mvp_loop_and_repeat_scoring(client):
             puzzle_id = puzzle["id"]
             wrong = submit_puzzle(client, headers, puzzle_id, "definitely wrong")
             assert wrong.status_code == 200, wrong.text
+            assert not result(wrong)["is_correct"]
             assert result(wrong)["points_awarded"] == 0
+            assert result(wrong)["unlocked_mission_ids"] == []
             answer = next(p["answer"] for p in DEMO_PUZZLES if p["id"] == puzzle["id"])
             submission = submit_puzzle(client, headers, puzzle_id, None if puzzle_id in SOLUTIONS else "  " + answer.upper() + "  ")
             assert submission.status_code == 200, submission.text
@@ -63,6 +69,11 @@ def test_full_mvp_loop_and_repeat_scoring(client):
             assert result(submission)["points_awarded"] == puzzle["points"]
             assert result(submission)["coins_awarded"] == next(rewards) + (10 if puzzle["puzzle_order"] == 2 else 0)
             total += puzzle["points"]
+            if puzzle["puzzle_order"] == 1:
+                saved = client.get("/api/me/progress", headers=headers).json()["missions"][mission_id - 1]
+                assert saved["status"] == "in_progress"
+                assert [p["solved"] for p in saved["puzzles"]] == [True, False]
+                assert client.post(f"/api/missions/{mission_id}/start", headers=headers).json() == saved
             repeat = result(submit_puzzle(client, headers, puzzle_id, None if puzzle_id in SOLUTIONS else answer))
             assert repeat["already_solved"] and repeat["points_awarded"] == 0
             assert repeat["total_score"] == total
@@ -74,13 +85,73 @@ def test_full_mvp_loop_and_repeat_scoring(client):
         resumed = client.post(f"/api/missions/{mission_id}/start", headers=headers).json()
         assert resumed["completed_at"] == timestamp
     score = next(r for r in client.get("/api/leaderboard").json()["entries"] if r["username"] == "fresh.agent")
-    assert score["score"] == total and score["puzzles_solved"] == 6
-    assert score["coins_earned"] == 111
-    assert client.get("/api/me/progress", headers=headers).json()["coins"] == 131
+    assert score["score"] == total and score["puzzles_solved"] == 10
+    assert score["coins_earned"] == 131
+    assert client.get("/api/me/progress", headers=headers).json()["coins"] == 151
     assert client.post("/api/auth/logout", headers=headers).status_code == 204
     assert client.get("/api/me", headers=headers).status_code == 401
     login = client.post("/api/auth/login", json={"username": "fresh.agent", "password": "fresh-password-123"}).json()
     assert client.get("/api/me/progress", headers={"Authorization": "Bearer " + login["access_token"]}).json()["score"] == total
+
+
+@pytest.mark.parametrize("final_status", ["available", "in_progress", "completed"])
+def test_catalog_upgrade_preserves_final_heist(client, seeded_session, final_status):
+    seeded_session.query(Mission).filter(Mission.mission_order.in_((3, 4))).update(
+        {Mission.is_mvp: False, Mission.description: "Original preview"}
+    )
+    seeded_session.commit()
+    headers = new_agent(client, "returning.agent")
+
+    def start(mission_id):
+        return client.post(f"/api/missions/{mission_id}/start", headers=headers)
+
+    def solve(puzzle_id):
+        puzzle = next(p for p in DEMO_PUZZLES if p["id"] == puzzle_id)
+        response = submit_puzzle(client, headers, puzzle_id, puzzle["answer"] if puzzle_id not in SOLUTIONS else None)
+        assert response.status_code == 200
+        assert result(response)["is_correct"]
+        return result(response)
+
+    def progress():
+        return client.get("/api/me/progress", headers=headers).json()
+
+    def ranking():
+        return next(row for row in client.get("/api/leaderboard").json()["entries"]
+                    if row["username"] == "returning.agent")
+
+    for mission_id, puzzle_ids in [(1, (1, 2)), (2, (3, 4))]:
+        assert start(mission_id).status_code == 200
+        for puzzle_id in puzzle_ids:
+            solve(puzzle_id)
+    assert start(3).status_code == 403
+    if final_status != "available":
+        assert start(5).status_code == 200
+        solve(9)
+    if final_status == "completed":
+        solve(10)
+    before = progress()
+    assert before["missions"][4]["status"] == final_status
+    before_ranking = ranking()
+    counts = [seeded_session.query(model).count() for model in (Mission, UserProgress, PuzzleAttempt)]
+    for _ in range(2):
+        seed(seeded_session, demo=False)
+        after = progress()
+        assert [m["status"] for m in after["missions"][2:4]] == ["available", "locked"]
+        assert after["missions"][4] == before["missions"][4]
+        assert after["score"] == before["score"] and after["coins"] == before["coins"]
+        assert ranking() == before_ranking
+        assert [seeded_session.query(model).count() for model in (Mission, UserProgress, PuzzleAttempt)] == counts
+
+    for mission_id in (3, 4, 5):
+        summary = client.get("/api/missions").json()[mission_id - 1]
+        assert summary["is_mvp"] and summary["description"] != "Original preview"
+    assert client.get("/api/missions/5", headers=headers).status_code == 200
+    assert start(5).status_code == 200
+    if final_status == "completed":
+        replay = solve(9)
+        assert replay["already_solved"] and replay["points_awarded"] == replay["coins_awarded"] == 0
+        assert progress()["missions"][4] == before["missions"][4]
+        assert ranking() == before_ranking
 
 
 def test_validation_isolation_and_expiration(client, seeded_session):

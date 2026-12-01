@@ -137,14 +137,14 @@ or removal revokes other sessions. Email password recovery preserves MFA.
 
 ## Mission and puzzle contract
 
-MVP sequence is **mission orders 1 -> 2 -> 5**.
-New players start with mission 1 available and the rest locked. Missions 3 and 4
-stay visible as previews. Completing all puzzles in a mission unlocks the next
-MVP mission. There are no hint deductions, time bonuses, or puzzle-order locks.
-Demo progress is reconciled from solved puzzles on login and progress reads.
+New players follow **mission orders 1 -> 2 -> 3 -> 4 -> 5**. They start with
+Mission 1 available and unlock each next mission by solving every puzzle in
+the current mission. Existing players with Mission 5 available, in progress, or
+completed keep that access and any completion credit. Progress is reconciled
+on login and progress reads. Missions 3 and 4 use the ordinary answer endpoint.
 
 Mission summaries remain public. Mission detail requires bearer auth and
-returns 403 for locked missions, including preview missions. A player's progress is always derived
+returns 403 for locked missions. A player's progress is always derived
 from their token, never a client-supplied user ID.
 
 `PlayerProgress` includes `score: integer` and `puzzles_solved: integer`.
@@ -275,8 +275,9 @@ evaluator failure returns 503 without overwriting a draft or awarding points.
 The [console security runbook](CONSOLE_SECURITY.md) documents the limits and the
 operator switch.
 
-Accounts start with 20 coins. The six playable puzzles award 6, 9, 12, 15, 18,
-and 21 coins on their first solve, including solves already on record. Each
+Accounts start with 20 coins. The puzzles in Missions 1, 2, and 5 award 6, 9,
+12, 15, 18, and 21 coins on their first solve, including solves already on
+record. The four puzzles in Missions 3 and 4 currently award no coins. Each
 completed MVP mission also earns a 10-coin bonus. The signed-in progress
 response returns the wallet and each accessible puzzle's `coin_reward`,
 `hint_prices`, and purchased hint text. Hints unlock sequentially. Both the
