@@ -613,6 +613,25 @@ test("guest welcome hides missions and rankings, including direct links", async 
   await expect(
     page.getByRole("heading", { name: "The city holds secrets." }),
   ).toBeVisible();
+  await expect(page.getByText("RELAY / SECURE CHANNEL")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Start your heist/ }),
+  ).toHaveAttribute("href", "#/register");
+  await expect(
+    page.getByRole("link", { name: /I already have an account/ }),
+  ).toHaveAttribute("href", "#/login");
+  const heroFits = await page.locator(".welcome-page").evaluate((hero) => {
+    const copy = hero.querySelector(".welcome-copy").getBoundingClientRect();
+    const art = hero.querySelector(".welcome-city").getBoundingClientRect();
+    return copy.bottom <= art.top || copy.right <= art.left;
+  });
+  expect(heroFits).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".terminal-cursor")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(page.locator(".sidebar")).toHaveCount(0);
   await expect(
     page.getByRole("region", { name: "Interactive mission map" }),
