@@ -13,6 +13,7 @@ export function CodeLesson({
   refresh,
   setNotice,
   onAttempt,
+  onNext,
 }) {
   const { lesson } = puzzle;
   const [report, setReport] = useState(null);
@@ -78,7 +79,7 @@ export function CodeLesson({
         disabled={busy}
         aria-describedby="console-help"
       />
-      <div className="actions">
+      <div className="actions puzzle-actions">
         <button
           type="button"
           onClick={() => run("run")}
@@ -94,6 +95,11 @@ export function CodeLesson({
         >
           {solved ? "Submit code again" : "Submit code"}
         </button>
+        {onNext && (
+          <button type="button" onClick={onNext}>
+            Next puzzle →
+          </button>
+        )}
         <button type="button" onClick={() => run("save")} disabled={busy}>
           Save draft
         </button>

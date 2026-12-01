@@ -684,9 +684,6 @@ thead th:last-child {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.code-lesson + button {
-  margin-top: 1rem;
-}
 .puzzle-panel form {
   display: grid;
   gap: 12px;
@@ -695,10 +692,10 @@ thead th:last-child {
   font-size: 12px;
   margin: 0;
 }
-.puzzle-panel form button {
-  justify-self: start;
+.puzzle-panel form .puzzle-actions {
   margin-top: 6px;
 }
+.puzzle-panel .puzzle-actions { justify-content: flex-start; }
 .answer-feedback,
 .solved-message {
   font-size: 14px;

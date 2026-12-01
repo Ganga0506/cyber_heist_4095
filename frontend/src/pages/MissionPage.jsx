@@ -316,6 +316,9 @@ export function MissionPage({
                   refresh={refresh}
                   setNotice={setNotice}
                   onAttempt={recordCompletion}
+                  onNext={solved && selected < mission.puzzles.length - 1
+                    ? () => setSelected(selected + 1)
+                    : null}
                 />
               ) : (
                 <>
@@ -346,12 +349,19 @@ export function MissionPage({
                         placeholder="Enter your answer"
                         aria-describedby="answer-help"
                       />
-                      <button
-                        className="primary"
-                        disabled={busy || !answers[puzzle.id]?.trim()}
-                      >
-                        {busy ? "Checking…" : solved ? "Check answer again" : "Check answer"} ↗
-                      </button>
+                      <div className="actions puzzle-actions">
+                        <button
+                          className="primary"
+                          disabled={busy || !answers[puzzle.id]?.trim()}
+                        >
+                          {busy ? "Checking…" : solved ? "Check answer again" : "Check answer"} ↗
+                        </button>
+                        {solved && selected < mission.puzzles.length - 1 && (
+                          <button type="button" onClick={() => setSelected(selected + 1)}>
+                            Next puzzle →
+                          </button>
+                        )}
+                      </div>
                     </form>
                   {feedback[puzzle.id] && (
                     <p
@@ -364,14 +374,6 @@ export function MissionPage({
                 </>
               )}
             </PuzzleWorkspace>
-            {solved && selected < mission.puzzles.length - 1 && (
-              <button
-                className="primary"
-                onClick={() => setSelected(selected + 1)}
-              >
-                Next puzzle →
-              </button>
-            )}
           </article>
         ) : (
           <div className="empty panel">

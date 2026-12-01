@@ -447,6 +447,37 @@ test("guide submit action sits evenly between lesson paragraphs", async ({ page 
     await noOverflow(page);
   }
 });
+
+for (const coding of [false, true]) {
+  test(`${coding ? "coding" : "text"} solved-puzzle actions have a gap`, async ({ page }) => {
+    await mockGame(page, { coding });
+    await login(page);
+    await page.goto("/#/missions/1");
+    await page.getByRole("button", { name: "Answer console" }).click();
+    if (coding) {
+      await page.getByLabel("Python expression").fill("decode64(encoded)");
+      await page.getByRole("button", { name: "Submit code", exact: true }).click();
+    } else {
+      await page.getByLabel("Submit your answer").fill("ACCESS");
+      await page.getByRole("button", { name: "Check answer", exact: false }).click();
+    }
+    const retry = page.getByRole("button", { name: coding ? "Submit code again" : "Check answer again" });
+    const row = page.locator(".puzzle-actions").filter({ has: retry });
+    const next = row.getByRole("button", { name: "Next puzzle" });
+    await expect(retry).toBeVisible();
+    await expect(next).toBeVisible();
+    const retryBox = await retry.boundingBox();
+    const nextBox = await next.boundingBox();
+    if (page.viewportSize().width === 1440) {
+      expect(Math.abs(retryBox.y - nextBox.y)).toBeLessThan(2);
+    }
+    const gap = Math.abs(retryBox.y - nextBox.y) < 2
+      ? nextBox.x - (retryBox.x + retryBox.width)
+      : nextBox.y - (retryBox.y + retryBox.height);
+    expect(gap).toBeGreaterThanOrEqual(10);
+    await noOverflow(page);
+  });
+}
 test("pages, puzzle feedback, completion, rankings and logout", async ({
   page,
 }) => {
