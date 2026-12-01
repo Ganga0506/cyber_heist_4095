@@ -353,7 +353,7 @@ test("coding lessons guide, save, unlock and replay", async ({ page }) => {
     page.getByRole("heading", { name: "How to approach it" }),
   ).toBeVisible();
   const consoleButton = page.getByRole("button", { name: "Answer console" });
-  await consoleButton.click();
+  await page.getByRole("button", { name: "Open code editor to submit" }).click();
   await expect(editor).toHaveValue('decode64("SEVMTE8=")');
   await expect(
     page.getByRole("button", { name: /Coding lesson 2/ }),
@@ -426,6 +426,7 @@ test("coding lessons guide, save, unlock and replay", async ({ page }) => {
   await expect(
     wallet.getByRole("img", { name: "42 coins", exact: true }),
   ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Submit code again" })).toBeVisible();
   await noOverflow(page);
 });
 test("pages, puzzle feedback, completion, rankings and logout", async ({
@@ -457,7 +458,7 @@ test("pages, puzzle feedback, completion, rankings and logout", async ({
   await page.getByLabel("Submit your answer").fill("ACCESS");
   await page.getByRole("button", { name: "Check answer" }).click();
   await expect(
-    page.getByText("✓ Puzzle solved.", { exact: true }),
+    page.getByText(/Puzzle solved\. You can check another answer/),
   ).toBeVisible();
   await page.getByRole("button", { name: "Next puzzle" }).click();
   await consoleButton.click();
@@ -670,6 +671,10 @@ test("returning player keeps Final Heist access and can resume from a copied lin
   await expect(
     page.getByRole("heading", { name: "Puzzle 2", exact: true }),
   ).toBeVisible();
+  await page.getByRole("button", { name: /Puzzle 1/ }).click();
+  await page.getByRole("button", { name: "Open answer form to submit" }).click();
+  await expect(page.getByRole("button", { name: "Check answer again" })).toBeVisible();
+  await page.getByRole("button", { name: /Puzzle 2/ }).click();
   await page.reload();
   await page.getByLabel("Agent username").fill("test.agent");
   await page.getByLabel("Password", { exact: true }).fill("password-12345");

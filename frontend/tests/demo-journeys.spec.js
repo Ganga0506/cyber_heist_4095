@@ -139,7 +139,7 @@ for (const username of ["demo.reader", "demo.player"]) {
     await page.getByRole("button", { name: /Buy hint 1/ }).click();
     const ownedHint = page.locator(".hint-owned");
     await expect(ownedHint).toHaveCount(1);
-    await consoleButton.click();
+    await page.getByRole("button", { name: "Open code editor to submit" }).click();
     await editor.fill(firstSolution);
     await page.getByRole("button", { name: "Run tests" }).click();
     await expect(page.getByText("All tests passed.")).toBeVisible();
@@ -180,7 +180,7 @@ for (const username of ["demo.reader", "demo.player"]) {
     for (const [index, [first, second]] of answersByMission.entries()) {
       const title = nextTitles[index];
       await page.getByRole("link", { name: `Go to ${title}` }).click();
-      await consoleButton.click();
+      await page.getByRole("button", { name: "Open answer form to submit" }).click();
       const answer = page.getByLabel("Submit your answer");
       const checkAnswer = page.getByRole("button", { name: "Check answer" });
       await answer.fill("wrong 🦆");
@@ -189,7 +189,7 @@ for (const username of ["demo.reader", "demo.player"]) {
       await answer.fill(first);
       await checkAnswer.click();
       await page.getByRole("button", { name: "Next puzzle" }).click();
-      await consoleButton.click();
+      await page.getByRole("button", { name: "Open answer form to submit" }).click();
       await answer.fill(second);
       await checkAnswer.click();
       if (title === "THE FINAL HEIST") {

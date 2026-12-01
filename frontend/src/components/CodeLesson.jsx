@@ -86,16 +86,14 @@ export function CodeLesson({
         >
           Run tests
         </button>
-        {!solved && (
-          <button
-            type="button"
-            className="primary"
-            onClick={() => run("submit")}
-            disabled={busy || !code.trim()}
-          >
-            Submit code
-          </button>
-        )}
+        <button
+          type="button"
+          className="primary"
+          onClick={() => run("submit")}
+          disabled={busy || !code.trim()}
+        >
+          {solved ? "Submit code again" : "Submit code"}
+        </button>
         <button type="button" onClick={() => run("save")} disabled={busy}>
           Save draft
         </button>

@@ -321,10 +321,10 @@ export function MissionPage({
                 <>
                   {solved ? (
                     <div className="solved-message" role="status">
-                      ✓ Puzzle solved.
+                      ✓ Puzzle solved. You can check another answer without changing your score.
                     </div>
-                  ) : (
-                    <form onSubmit={submit} aria-busy={busy}>
+                  ) : null}
+                  <form onSubmit={submit} aria-busy={busy}>
                       <label htmlFor="answer">Submit your answer</label>
                       <p id="answer-help" className="muted">
                         Use the puzzle guide to find the answer. Capitalization
@@ -350,11 +350,10 @@ export function MissionPage({
                         className="primary"
                         disabled={busy || !answers[puzzle.id]?.trim()}
                       >
-                        {busy ? "Checking…" : "Check answer"} ↗
+                        {busy ? "Checking…" : solved ? "Check answer again" : "Check answer"} ↗
                       </button>
                     </form>
-                  )}
-                  {!solved && feedback[puzzle.id] && (
+                  {feedback[puzzle.id] && (
                     <p
                       className={`answer-feedback ${feedback[puzzle.id].correct ? "correct" : "incorrect"}`}
                       role="status"

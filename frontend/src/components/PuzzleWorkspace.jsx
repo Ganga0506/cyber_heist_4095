@@ -69,6 +69,15 @@ export function PuzzleWorkspace({ missionId, puzzle, children }) {
         <h3 id="guide-title" ref={heading} tabIndex={-1}>
           {topic?.title ?? "Puzzle guide"}
         </h3>
+        {!topic && (
+          <button
+            type="button"
+            className="button primary"
+            onClick={() => setView("console")}
+          >
+            {puzzle.lesson ? "Open code editor to submit" : "Open answer form to submit"}
+          </button>
+        )}
         {topic ? (
           <>
             <p>{topic.explanation}</p>
