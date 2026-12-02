@@ -698,6 +698,61 @@ test("map selection explains locks and opens available locations", async ({
   ).toBeVisible();
 });
 
+test("restyled journey fits desktop and mobile without panel overlap", async ({ page }) => {
+  await mockGame(page);
+  const width = page.viewportSize().width;
+  async function capture(name) {
+    await noOverflow(page);
+    await page.screenshot({ path: `test-results/restyle-${name}-${width}.png`, fullPage: true });
+  }
+  async function panelsDoNotOverlap(first, second) {
+    const a = await page.locator(first).boundingBox();
+    const b = await page.locator(second).boundingBox();
+    expect(a && b).toBeTruthy();
+    expect(a.x + a.width <= b.x || b.x + b.width <= a.x ||
+      a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
+  }
+
+  await page.goto("/");
+  await expect(page.getByText("RELAY / SECURE CHANNEL")).toBeVisible();
+  await capture("landing");
+  await page.goto("/#/login");
+  await expect(page.getByRole("heading", { name: "Welcome back, agent" })).toBeVisible();
+  await panelsDoNotOverlap(".auth-story", ".auth-panel");
+  await capture("login");
+  await page.goto("/#/register");
+  await expect(page.getByRole("heading", { name: "Become an agent" })).toBeVisible();
+  await panelsDoNotOverlap(".auth-story", ".auth-panel");
+  await capture("register");
+
+  await login(page);
+  await expect(page.getByRole("region", { name: "Interactive mission map" })).toBeVisible();
+  await capture("map");
+  await page.goto("/#/intro");
+  await expect(page.getByRole("heading", { name: "The city went silent" })).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".story-shot")).toHaveCSS("animation-name", "none");
+  await capture("story");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+
+  await page.goto("/#/missions/1");
+  await expect(page.getByRole("heading", { name: "Puzzle 1", exact: true })).toBeVisible();
+  await panelsDoNotOverlap(".puzzle-nav", ".puzzle-panel");
+  await expect(page.getByLabel("Submit your answer")).toBeVisible();
+  await capture("mission");
+  await page.locator(".puzzle-guide summary").click();
+  await expect(page.getByRole("heading", { name: "Base64", exact: true })).toBeVisible();
+  await capture("guide");
+  await page.getByLabel("Submit your answer").fill("ACCESS");
+  await page.getByRole("button", { name: "Check answer" }).click();
+  await expect(page.getByRole("button", { name: "Check answer again" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next puzzle" })).toBeVisible();
+  await capture("solved");
+  await page.goto("/#/leaderboard");
+  await expect(page.getByRole("heading", { name: "Leaderboard." })).toBeVisible();
+  await capture("leaderboard");
+});
+
 test("returning player keeps Final Heist access and can resume from a copied link", async ({
   page,
 }) => {
