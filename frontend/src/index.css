@@ -1,13 +1,18 @@
 ﻿:root {
   font-family: Inter, "Segoe UI", sans-serif;
   color: #e9edf4;
-  background: #09183d;
+  background: #0b0e14;
   font-synthesis: none;
   line-height: 1.6;
   color-scheme: dark;
-  --muted: #b0c5ec;
-  --accent: #8de5ff;
-  --border: #355491;
+  --text: #e9edf4;
+  --muted: #9aa6b8;
+  --accent: #c5f277;
+  --border: #272e3a;
+  --border-strong: #6a7893;
+  --surface-deep: #11151b;
+  --surface: #1c2027;
+  --surface-raised: #292e39;
   --gold: #ffdd56;
 }
 * {
@@ -31,13 +36,13 @@ input {
 button,
 .button {
   min-height: 44px;
-  border: 1px solid #527ac7;
-  background: #234582;
-  color: #edf1f7;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-raised);
+  color: var(--text);
   border-radius: 8px;
   padding: 10px 17px;
   font-weight: 800;
-  box-shadow: 0 3px 0 #091a42;
+  box-shadow: 0 3px 0 #111317;
   cursor: pointer;
   text-decoration: none;
   display: inline-flex;
@@ -50,8 +55,8 @@ button,
 }
 button:hover,
 .button:hover {
-  background: #305b9e;
-  border-color: #8ac6ff;
+  background: #3d4555;
+  border-color: var(--accent);
 }
 button:disabled {
   opacity: 0.5;
@@ -59,14 +64,14 @@ button:disabled {
 }
 button.primary,
 .button.primary {
-  background: var(--gold);
-  border-color: #fff1a1;
-  color: #211743;
-  box-shadow: 0 4px 0 #936011;
+  background: var(--accent);
+  border-color: #b1db68;
+  color: #17220b;
+  box-shadow: 0 4px 0 #46582e;
 }
 button.primary:hover,
 .button.primary:hover {
-  background: #fff096;
+  background: #d7ffa0;
 }
 a:focus-visible,
 button:focus-visible,
