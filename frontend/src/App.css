@@ -1828,7 +1828,7 @@ footer {
   border-radius: 9px;
   background: var(--surface-deep);
   box-shadow: 0 20px 50px #05070ab0;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: var(--font-mono);
   text-align: left;
 }
 .terminal-bar {

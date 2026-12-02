@@ -1,5 +1,7 @@
 ﻿:root {
-  font-family: Inter, "Segoe UI", sans-serif;
+  --font-sans: Inter, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: var(--font-sans);
   color: #e9edf4;
   background: #0b0e14;
   font-synthesis: none;

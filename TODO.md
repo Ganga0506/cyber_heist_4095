@@ -130,9 +130,9 @@ See [the console security runbook](docs/CONSOLE_SECURITY.md).
 - [x] Add tutorial-style guides with prerequisites, steps, and worked examples for all seeded puzzles and both coding lessons.
 - [x] Use one guide panel with clickable terms, related concepts, and a return to the puzzle overview.
 - [x] Link to GeeksforGeeks and primary references that open in new tabs.
-- [x] Add Guide and Answer console views that preserve pending answers, code drafts, and test results when switching.
+- [x] Keep the answer console visible beside an expandable Cyber guide, preserving pending answers, code drafts, and test results.
 - [x] Remove robot narration and keep the story prologue readable as text.
-- [x] Verify topic navigation and that console input and test results survive switching views in desktop and mobile browser tests.
+- [x] Verify topic navigation and that console input and test results survive opening the guide in desktop and mobile browser tests.
 
 ## 10. Demo readiness and security acceptance
 
