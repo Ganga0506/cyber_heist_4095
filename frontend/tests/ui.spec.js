@@ -329,7 +329,7 @@ test("enroll and disable an authenticator from account settings", async ({
   await noOverflow(page);
 });
 
-test("coding lessons guide, save, unlock and replay", async ({ page }) => {
+test("coding lessons guide, save, unlock and reset", async ({ page }) => {
   await mockGame(page, { coding: true });
   await login(page);
   await page.goto("/#/missions/1");
@@ -396,7 +396,7 @@ test("coding lessons guide, save, unlock and replay", async ({ page }) => {
   await expect(page.getByText("Pass the input variable.")).toBeVisible();
   await page.getByRole("button", { name: "Submit code" }).click();
   await expect(page.getByText("1 of 2 lessons complete")).toBeVisible();
-  await page.getByRole("button", { name: "Replay from starter" }).click();
+  await page.getByRole("button", { name: "Reset to starter expression" }).click();
   await expect(editor).toHaveValue('decode64("SEVMTE8=")');
   await page.getByRole("button", { name: "Next puzzle" }).click();
   await guideToggle.click();
@@ -448,32 +448,61 @@ test("briefing and answer stay visible beside the optional Cyber guide", async (
 });
 
 for (const coding of [false, true]) {
-  test(`${coding ? "coding" : "text"} solved-puzzle actions have a gap`, async ({ page }) => {
+  test(`${coding ? "coding" : "text"} puzzle actions match before and after solving`, async ({ page }) => {
     await mockGame(page, { coding });
     await login(page);
     await page.goto("/#/missions/1");
+    const row = page.locator(".puzzle-actions");
+    const submitName = coding ? "Submit code" : "Submit answer";
+    const expectedExtras = coding
+      ? ["Run tests", "Save draft", "Reset to starter expression"]
+      : [];
+    async function checkActions(solved) {
+      const names = [solved ? `${submitName} again` : submitName, ...expectedExtras];
+      if (solved) names.push("Next puzzle →");
+      await expect(row.locator("button")).toHaveText(names);
+      await expect(row.getByRole("button", { name: names[0] })).toBeEnabled();
+      if (coding) {
+        await expect(row.getByRole("button", { name: "Save draft" })).toBeEnabled();
+        await expect(row.getByRole("button", { name: "Reset to starter expression" })).toBeEnabled();
+      } else {
+        await expect(row.getByRole("button", { name: "Save draft" })).toHaveCount(0);
+        await expect(row.getByRole("button", { name: "Run tests" })).toHaveCount(0);
+      }
+      const primary = row.locator("button.primary");
+      await expect(primary).toHaveCount(1);
+      await expect(primary).toHaveText(solved ? "Next puzzle →" : submitName);
+      await expect(row.locator("button").first()).toHaveCSS(
+        "background-color",
+        solved ? /rgb\((41, 46, 57|61, 69, 85)\)/ : "rgb(197, 242, 119)",
+      );
+      const boxes = await Promise.all((await row.locator("button").all()).map((button) => button.boundingBox()));
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i], b = boxes[j];
+          expect(a.x + a.width <= b.x || b.x + b.width <= a.x ||
+            a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
+        }
+      }
+      for (let i = 1; i < boxes.length; i++) {
+        const previous = boxes[i - 1], current = boxes[i];
+        const gap = Math.abs(previous.y - current.y) < 2
+          ? current.x - previous.x - previous.width
+          : current.y - previous.y - previous.height;
+        expect(gap).toBeGreaterThanOrEqual(10);
+      }
+      await noOverflow(page);
+    }
     if (coding) {
       await page.getByLabel("Python expression").fill("decode64(encoded)");
-      await page.getByRole("button", { name: "Submit code", exact: true }).click();
     } else {
       await page.getByLabel("Submit your answer").fill("ACCESS");
-      await page.getByRole("button", { name: "Check answer", exact: false }).click();
     }
-    const retry = page.getByRole("button", { name: coding ? "Submit code again" : "Check answer again" });
-    const row = page.locator(".puzzle-actions").filter({ has: retry });
-    const next = row.getByRole("button", { name: "Next puzzle" });
-    await expect(retry).toBeVisible();
-    await expect(next).toBeVisible();
-    const retryBox = await retry.boundingBox();
-    const nextBox = await next.boundingBox();
-    if (page.viewportSize().width === 1440) {
-      expect(Math.abs(retryBox.y - nextBox.y)).toBeLessThan(2);
-    }
-    const gap = Math.abs(retryBox.y - nextBox.y) < 2
-      ? nextBox.x - (retryBox.x + retryBox.width)
-      : nextBox.y - (retryBox.y + retryBox.height);
-    expect(gap).toBeGreaterThanOrEqual(10);
-    await noOverflow(page);
+    await checkActions(false);
+    await page.screenshot({ path: `test-results/puzzle-actions-${coding ? "coding" : "text"}-unsolved-${page.viewportSize().width}.png`, fullPage: true });
+    await row.getByRole("button", { name: submitName, exact: true }).click();
+    await checkActions(true);
+    await page.screenshot({ path: `test-results/puzzle-actions-${coding ? "coding" : "text"}-solved-${page.viewportSize().width}.png`, fullPage: true });
   });
 }
 test("pages, puzzle feedback, completion, rankings and logout", async ({
@@ -495,16 +524,16 @@ test("pages, puzzle feedback, completion, rankings and logout", async ({
   await page.locator(".puzzle-guide summary").click();
   await expect(page.getByRole("region", { name: "Puzzle briefing" })).toBeVisible();
   await expect(page.getByLabel("Submit your answer")).toHaveValue("wrong");
-  await page.getByRole("button", { name: "Check answer" }).click();
+  await page.getByRole("button", { name: "Submit answer" }).click();
   await expect(page.getByText("Access denied.")).toBeVisible();
   await page.getByLabel("Submit your answer").fill("ACCESS");
-  await page.getByRole("button", { name: "Check answer" }).click();
+  await page.getByRole("button", { name: "Submit answer" }).click();
   await expect(
     page.getByText(/Puzzle solved\. You can check another answer/),
   ).toBeVisible();
   await page.getByRole("button", { name: "Next puzzle" }).click();
   await page.getByLabel("Submit your answer").fill("ACCESS");
-  await page.getByRole("button", { name: "Check answer" }).click();
+  await page.getByRole("button", { name: "Submit answer" }).click();
   await expect(
     page.getByRole("heading", { name: "Mission accomplished." }),
   ).toBeVisible();
@@ -744,8 +773,8 @@ test("restyled journey fits desktop and mobile without panel overlap", async ({ 
   await expect(page.getByRole("heading", { name: "Base64", exact: true })).toBeVisible();
   await capture("guide");
   await page.getByLabel("Submit your answer").fill("ACCESS");
-  await page.getByRole("button", { name: "Check answer" }).click();
-  await expect(page.getByRole("button", { name: "Check answer again" })).toBeVisible();
+  await page.getByRole("button", { name: "Submit answer" }).click();
+  await expect(page.getByRole("button", { name: "Submit answer again" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Next puzzle" })).toBeVisible();
   await capture("solved");
   await page.goto("/#/leaderboard");
@@ -787,7 +816,7 @@ test("returning player keeps Final Heist access and can resume from a copied lin
     page.getByRole("heading", { name: "Puzzle 2", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: /Puzzle 1/ }).click();
-  await expect(page.getByRole("button", { name: "Check answer again" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Submit answer again" })).toBeVisible();
   await page.getByRole("button", { name: /Puzzle 2/ }).click();
   await page.reload();
   await page.getByLabel("Agent username").fill("test.agent");

@@ -677,9 +677,6 @@ thead th:last-child {
   font: 1rem monospace;
   resize: vertical;
 }
-.code-lesson .actions {
-  flex-wrap: wrap;
-}
 .code-lesson .evidence pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -692,10 +689,13 @@ thead th:last-child {
   font-size: 12px;
   margin: 0;
 }
-.puzzle-panel form .puzzle-actions {
-  margin-top: 6px;
+.puzzle-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
 }
-.puzzle-panel .puzzle-actions { justify-content: flex-start; }
 .answer-feedback {
   font-size: 14px;
   padding: 15px;

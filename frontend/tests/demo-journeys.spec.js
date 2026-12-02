@@ -17,6 +17,12 @@ const python =
       : ".venv/bin/python",
   );
 
+async function expectPuzzleButtons(page, names, primary) {
+  const actions = page.locator(".puzzle-actions");
+  await expect(actions.locator("button")).toHaveText(names);
+  await expect(actions.locator("button.primary")).toHaveText(primary ? [primary] : []);
+}
+
 // Bind before announcing the port so parallel workers always get distinct listeners.
 const serverScript = `
 import socket
@@ -130,6 +136,8 @@ for (const username of ["demo.reader", "demo.player"]) {
     const editor = page.getByLabel("Python expression");
     const firstSolution = "decode64(encoded)";
     await expect(editor).toBeVisible();
+    const codeExtras = ["Run tests", "Save draft", "Reset to starter expression"];
+    await expectPuzzleButtons(page, ["Submit code", ...codeExtras], "Submit code");
     await guide.focus();
     await page.keyboard.press("Enter");
     await expect(
@@ -157,9 +165,12 @@ for (const username of ["demo.reader", "demo.player"]) {
     await expect(ownedHint).toHaveCount(1);
     await expect(editor).toHaveValue(firstSolution);
     await page.getByRole("button", { name: "Submit code" }).click();
+    await expectPuzzleButtons(page, ["Submit code again", ...codeExtras, "Next puzzle →"], "Next puzzle →");
     await page.getByRole("button", { name: "Next puzzle" }).click();
+    await expectPuzzleButtons(page, ["Submit code", ...codeExtras], "Submit code");
     await editor.fill("lower(sender_domain) == lower(trusted_domain)");
     await page.getByRole("button", { name: "Submit code" }).click();
+    await expectPuzzleButtons(page, ["Submit code again", ...codeExtras], null);
     await expect(
       page.getByRole("heading", { name: "Mission accomplished." }),
     ).toBeVisible();
@@ -179,16 +190,22 @@ for (const username of ["demo.reader", "demo.player"]) {
       await page.getByRole("link", { name: `Go to ${title}` }).click();
       await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
       const answer = page.getByLabel("Submit your answer");
-      const checkAnswer = page.getByRole("button", { name: "Check answer" });
+      await expectPuzzleButtons(page, ["Submit answer"], "Submit answer");
+      await expect(page.locator(".puzzle-actions").getByRole("button", { name: "Save draft" })).toHaveCount(0);
+      const checkAnswer = page.getByRole("button", { name: "Submit answer" });
       await answer.fill("wrong 🦆");
       await checkAnswer.click();
       await expect(page.getByText(/Access denied/)).toBeVisible();
       await answer.fill(first);
       await checkAnswer.click();
+      await expectPuzzleButtons(page, ["Submit answer again", "Next puzzle →"], "Next puzzle →");
       await page.getByRole("button", { name: "Next puzzle" }).click();
       await expect(page.getByText("PUZZLE 2 OF 2")).toBeVisible();
+      await expectPuzzleButtons(page, ["Submit answer"], "Submit answer");
+      await expect(page.locator(".puzzle-actions").getByRole("button", { name: "Save draft" })).toHaveCount(0);
       await answer.fill(second);
       await checkAnswer.click();
+      await expectPuzzleButtons(page, ["Submit answer again"], null);
       if (title === "THE FINAL HEIST") {
         await expect(page.getByRole("heading", { name: "Campaign complete!" })).toBeVisible();
         await expect(page.getByText("Congratulations! You completed the Cyber Heist campaign.")).toBeVisible();

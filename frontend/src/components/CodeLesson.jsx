@@ -1,6 +1,7 @@
 import { CoinAmount } from "./CoinAmount";
 import { useState } from "react";
 import { api } from "../api";
+import { PuzzleActions } from "./PuzzleActions";
 
 export function CodeLesson({
   puzzle,
@@ -78,40 +79,17 @@ export function CodeLesson({
         disabled={busy}
         aria-describedby="console-help"
       />
-      <div className="actions puzzle-actions">
-        <button
-          type="button"
-          onClick={() => run("run")}
-          disabled={busy || !code.trim()}
-        >
-          Run tests
-        </button>
-        <button
-          type="button"
-          className="primary"
-          onClick={() => run("submit")}
-          disabled={busy || !code.trim()}
-        >
-          {solved ? "Submit code again" : "Submit code"}
-        </button>
-        {onNext && (
-          <button type="button" onClick={onNext}>
-            Next puzzle →
-          </button>
-        )}
-        <button type="button" onClick={() => run("save")} disabled={busy}>
-          Save draft
-        </button>
-        {solved && (
-          <button
-            type="button"
-            onClick={() => edit(lesson.starter)}
-            disabled={busy}
-          >
-            Replay from starter
-          </button>
-        )}
-      </div>
+      <PuzzleActions
+        coding
+        solved={solved}
+        busy={busy}
+        canSubmit={Boolean(code.trim())}
+        onSubmit={() => run("submit")}
+        onRun={() => run("run")}
+        onSave={() => run("save")}
+        onReset={() => edit(lesson.starter)}
+        onNext={onNext}
+      />
       <div role="status">
         {saved && <p className="save-note">Draft saved.</p>}
         {report && (

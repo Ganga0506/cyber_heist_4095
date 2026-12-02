@@ -4,6 +4,7 @@ import { PuzzleWorkspace } from "../components/PuzzleWorkspace";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { CodeLesson } from "../components/CodeLesson";
+import { PuzzleActions } from "../components/PuzzleActions";
 import { missionActions, missionPrerequisite } from "../campaign";
 
 export function MissionPage({
@@ -350,19 +351,14 @@ export function MissionPage({
                         placeholder="Enter your answer"
                         aria-describedby="answer-help"
                       />
-                      <div className="actions puzzle-actions">
-                        <button
-                          className={!solved || selected === mission.puzzles.length - 1 ? "primary" : undefined}
-                          disabled={busy || !answers[puzzle.id]?.trim()}
-                        >
-                          {busy ? "Checking…" : solved ? "Check answer again" : "Check answer"} ↗
-                        </button>
-                        {solved && selected < mission.puzzles.length - 1 && (
-                          <button className="primary" type="button" onClick={() => setSelected(selected + 1)}>
-                            Next puzzle →
-                          </button>
-                        )}
-                      </div>
+                      <PuzzleActions
+                        solved={solved}
+                        busy={busy}
+                        canSubmit={Boolean(answers[puzzle.id]?.trim())}
+                        onNext={solved && selected < mission.puzzles.length - 1
+                          ? () => setSelected(selected + 1)
+                          : null}
+                      />
                     </form>
                   {feedback[puzzle.id] && !feedback[puzzle.id].correct && (
                     <p
