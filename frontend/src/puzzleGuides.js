@@ -38,7 +38,7 @@ export const topics = {
   comparison: {
     title: "String normalization and equality",
     explanation:
-      "Normalization puts values in a consistent form before comparison. Python's == compares whole values and returns a Boolean, True or False. The domain puzzle console provides lower(text) to make a lowercase copy.",
+      "Normalization puts values in a consistent form before comparison. Python's == compares whole values and returns a Boolean, True or False. In the coding lesson, lower(text) makes a lowercase copy before comparing domains.",
     example: 'lower("BLUE") == "blue" → True\n"blue" == "blue.test" → False',
     related: ["domains", "conditions"],
     source: [
@@ -153,7 +153,7 @@ export const guides = {
     ],
   },
   "1:1": {
-    topics: ["base64", "functions"],
+    topics: ["base64"],
     steps: [
       "Find the encoded string in the briefing.",
       "Decode it and submit the resulting text in the requested format.",
@@ -181,14 +181,14 @@ export const guides = {
     ],
   },
   "3:1": {
-    topics: ["shift", "base64"],
+    topics: ["shift"],
     steps: [
       "Find the shift amount and direction in the briefing.",
       "Move each letter in the opposite direction, wrapping at the end of the alphabet when needed.",
     ],
   },
   "3:2": {
-    topics: ["hashes", "base64"],
+    topics: ["hashes"],
     steps: [
       "Treat each supplied label as its own exact string.",
       "Compare the opening hexadecimal characters of each label's digest with the given prefix.",
@@ -216,7 +216,7 @@ export const guides = {
     ],
   },
   "5:2": {
-    topics: ["incidentResponse", "requests"],
+    topics: ["incidentResponse"],
     steps: [
       "Read the fictional incident and identify which choices limit the impact and preserve evidence.",
       "Pick the option that also passes the observation to the response team.",

@@ -126,26 +126,25 @@ for (const username of ["demo.reader", "demo.player"]) {
     });
     await continueOperation.click();
 
-    const guide = page.getByRole("button", { name: "Guide", exact: true });
-    const consoleButton = page.getByRole("button", { name: "Answer console" });
+    const guide = page.locator(".puzzle-guide summary");
     const editor = page.getByLabel("Python expression");
     const firstSolution = "decode64(encoded)";
-    await page.getByRole("button", { name: "Base64", exact: true }).focus();
+    await expect(editor).toBeVisible();
+    await guide.focus();
     await page.keyboard.press("Enter");
     await expect(
       page.getByRole("heading", { name: "Base64", exact: true }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Back to puzzle guide" }).click();
+    await expect(page.getByRole("heading", { name: "How to approach it" })).toBeVisible();
+    await guide.click();
     await page.getByRole("button", { name: /Buy hint 1/ }).click();
     const ownedHint = page.locator(".hint-owned");
     await expect(ownedHint).toHaveCount(1);
-    await page.getByRole("button", { name: "Open code editor to submit" }).click();
     await editor.fill(firstSolution);
     await page.getByRole("button", { name: "Run tests" }).click();
     await expect(page.getByText("All tests passed.")).toBeVisible();
     await guide.click();
-    await expect(editor).toBeHidden();
-    await consoleButton.click();
+    await expect(editor).toBeVisible();
     await expect(editor).toHaveValue(firstSolution);
     await expect(page.getByText("All tests passed.")).toBeVisible();
 
@@ -156,11 +155,9 @@ for (const username of ["demo.reader", "demo.player"]) {
     await page.getByRole("button", { name: "Enter the operation" }).click();
     await continueOperation.click();
     await expect(ownedHint).toHaveCount(1);
-    await consoleButton.click();
     await expect(editor).toHaveValue(firstSolution);
     await page.getByRole("button", { name: "Submit code" }).click();
     await page.getByRole("button", { name: "Next puzzle" }).click();
-    await consoleButton.click();
     await editor.fill("lower(sender_domain) == lower(trusted_domain)");
     await page.getByRole("button", { name: "Submit code" }).click();
     await expect(
@@ -180,7 +177,7 @@ for (const username of ["demo.reader", "demo.player"]) {
     for (const [index, [first, second]] of answersByMission.entries()) {
       const title = nextTitles[index];
       await page.getByRole("link", { name: `Go to ${title}` }).click();
-      await page.getByRole("button", { name: "Open answer form to submit" }).click();
+      await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
       const answer = page.getByLabel("Submit your answer");
       const checkAnswer = page.getByRole("button", { name: "Check answer" });
       await answer.fill("wrong 🦆");
@@ -189,7 +186,7 @@ for (const username of ["demo.reader", "demo.player"]) {
       await answer.fill(first);
       await checkAnswer.click();
       await page.getByRole("button", { name: "Next puzzle" }).click();
-      await page.getByRole("button", { name: "Open answer form to submit" }).click();
+      await expect(page.getByText("PUZZLE 2 OF 2")).toBeVisible();
       await answer.fill(second);
       await checkAnswer.click();
       if (title === "THE FINAL HEIST") {
@@ -216,6 +213,6 @@ for (const username of ["demo.reader", "demo.player"]) {
     await expect(
       page.getByRole("heading", { name: "Welcome back, agent" }),
     ).toBeVisible();
-    await expect(consoleButton).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Answer console" })).toHaveCount(0);
   });
 }
