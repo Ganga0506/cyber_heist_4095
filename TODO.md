@@ -126,6 +126,7 @@ See [the console security runbook](docs/CONSOLE_SECURITY.md).
 
 ## 9. Puzzle guides and answer console
 
+- [ ] Missions 3 and 4 intentionally have no hints until their puzzle content is final.
 - [x] Add tutorial-style guides with prerequisites, steps, and worked examples for all seeded puzzles and both coding lessons.
 - [x] Use one guide panel with clickable terms, related concepts, and a return to the puzzle overview.
 - [x] Link to GeeksforGeeks and primary references that open in new tabs.
