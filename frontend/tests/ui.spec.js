@@ -38,6 +38,7 @@ async function mockGame(page, { coding = false, returning = false } = {}) {
   const hintPrices = { 1: [3, 5, 8], 2: [4, 7, 10] };
   const puzzleRewards = { 1: 6, 2: 9 };
   let earned = 0;
+  let spent = 0;
   function completePuzzle(id) {
     if (solved.includes(id)) return 0;
     solved.push(id);
@@ -99,7 +100,7 @@ async function mockGame(page, { coding = false, returning = false } = {}) {
             username: "test.agent",
             score: solved.length * 100,
             puzzles_solved: solved.length,
-            coins_earned: earned,
+            net_coins: earned - spent,
           },
         ],
       };
@@ -141,6 +142,7 @@ async function mockGame(page, { coding = false, returning = false } = {}) {
       purchased[id] ??= [];
       if (!purchased[id][index]) {
         coins -= hintPrices[id][index];
+        spent += hintPrices[id][index];
         purchased[id].push(
           [
             "Pass the input variable.",
@@ -419,6 +421,28 @@ test("coding lessons guide, save, unlock and reset", async ({ page }) => {
     wallet.getByRole("img", { name: "42 coins", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Submit code again" })).toBeVisible();
+  await noOverflow(page);
+});
+
+test("hint spending refreshes net coin ranking and shows negative values", async ({ page }) => {
+  await mockGame(page, { coding: true });
+  await login(page);
+  await page.getByRole("link", { name: "Leaderboard", exact: true }).click();
+  await expect(page.getByRole("columnheader", { name: "Net coins" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /test.agent/ }).getByRole("img", { name: "0 coins" })).toBeVisible();
+
+  await page.goto("/#/missions/1");
+  await expect(page.getByRole("button", { name: "Buy hint 1 for 3 coins" })).toBeVisible();
+  const refreshed = page.waitForResponse((response) =>
+    response.url().endsWith("/api/leaderboard") && response.request().method() === "GET"
+  );
+  await page.getByRole("button", { name: "Buy hint 1 for 3 coins" }).click();
+  await refreshed;
+  await expect(page.locator(".lobby-account").getByRole("img", { name: "17 coins" })).toBeVisible();
+  await page.getByRole("link", { name: "Leaderboard", exact: true }).click();
+  const player = page.getByRole("row", { name: /test.agent/ });
+  await expect(player.getByRole("img", { name: "-3 coins" })).toBeVisible();
+  await expect(page.locator(".podium").getByRole("img", { name: "-3 coins" })).toBeVisible();
   await noOverflow(page);
 });
 

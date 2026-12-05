@@ -47,7 +47,7 @@ class LeaderboardEntry(BaseModel):
     username: str
     score: int
     puzzles_solved: int
-    coins_earned: int
+    net_coins: int
 
 
 class LeaderboardResponse(BaseModel):

@@ -80,7 +80,7 @@ The project folder is named `cyberheist`. That folder is the project root.
 - `puzzle_attempts`: user and puzzle foreign keys, whether the attempt was correct, points earned, attempt time.
 - `user_progress`: one row per user and mission. Status is `locked`, `available`, `in_progress`, or `completed`.
 
-Leaderboard scores are not stored on the user. `GET /api/leaderboard` adds up the best correct `points_earned` for each puzzle. A second correct attempt on the same puzzle does not increase the score.
+Leaderboard values are calculated from saved gameplay records. `GET /api/leaderboard` ranks by `net_coins`: first-solve puzzle rewards plus completed-mission bonuses minus the prices actually paid for hints, excluding the 20 starting coins. This equals the player's wallet minus 20 and can be negative. Ties break by puzzles solved, then username. The separate `score` field adds the best correct `points_earned` for each puzzle; repeat solves do not increase it. The leaderboard refreshes after a hint purchase.
 
 `database/schema.sql` and `database/seed.sql` are executable SQLite scripts. They are source files maintained with the Python models, not dumps exported from a live database. The app itself creates the database through SQLAlchemy.
 

@@ -86,7 +86,7 @@ def test_fresh_campaign_and_repeat_scoring(client):
         assert resumed["completed_at"] == timestamp
     score = next(r for r in client.get("/api/leaderboard").json()["entries"] if r["username"] == "fresh.agent")
     assert score["score"] == total and score["puzzles_solved"] == 10
-    assert score["coins_earned"] == 131
+    assert score["net_coins"] == 131
     assert client.get("/api/me/progress", headers=headers).json()["coins"] == 151
     assert client.post("/api/auth/logout", headers=headers).status_code == 204
     assert client.get("/api/me", headers=headers).status_code == 401

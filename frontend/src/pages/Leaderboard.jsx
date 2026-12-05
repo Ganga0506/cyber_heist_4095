@@ -27,7 +27,7 @@ export function Leaderboard({ leaders, session, loading }) {
             </div>
             <h2>{agent.username}</h2>
             <strong>
-              <CoinAmount amount={agent.coins_earned} />
+              <CoinAmount amount={agent.net_coins} />
             </strong>
             <p>{agent.puzzles_solved} puzzles solved</p>
           </article>
@@ -36,7 +36,7 @@ export function Leaderboard({ leaders, session, loading }) {
       <section className="panel rankings">
         <div className="section-heading">
           <h2>Agent standings</h2>
-          <span className="muted">Top 100 by lifetime mission rewards</span>
+          <span className="muted">Top 100 by rewards minus hint spending</span>
         </div>
         {loading ? (
           <p role="status">Loading rankings…</p>
@@ -48,14 +48,14 @@ export function Leaderboard({ leaders, session, loading }) {
           <div className="table-wrap">
             <table>
               <caption className="sr-only">
-                Agents ranked by coins earned
+                Agents ranked by net coins
               </caption>
               <thead>
                 <tr>
                   <th scope="col">Rank</th>
                   <th scope="col">Agent</th>
                   <th scope="col">Puzzles solved</th>
-                  <th scope="col">Coins earned</th>
+                  <th scope="col">Net coins</th>
                 </tr>
               </thead>
               <tbody>
@@ -81,7 +81,7 @@ export function Leaderboard({ leaders, session, loading }) {
                     </th>
                     <td>{agent.puzzles_solved}</td>
                     <td className="score">
-                      <CoinAmount amount={agent.coins_earned} />
+                      <CoinAmount amount={agent.net_coins} />
                     </td>
                   </tr>
                 ))}

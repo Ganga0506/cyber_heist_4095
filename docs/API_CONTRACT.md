@@ -65,7 +65,7 @@ PuzzlePublic = {
 }
 MissionDetail = MissionSummary + { puzzles: PuzzlePublic[] }
 LeaderboardEntry = {
-  rank: integer, username: string, score: integer, puzzles_solved: integer, coins_earned: integer
+  rank: integer, username: string, score: integer, puzzles_solved: integer, net_coins: integer
 }
 Leaderboard = { scoring: string, entries: LeaderboardEntry[] }
 ProgressItem = {
@@ -75,7 +75,8 @@ ProgressItem = {
 }
 PuzzleProgress = { puzzle_id: integer, solved: boolean, points_earned: integer }
 PlayerProgress = {
-  username: string, missions: ProgressItem[], score: integer, puzzles_solved: integer
+  username: string, missions: ProgressItem[], score: integer, puzzles_solved: integer,
+  coins: integer, mission_coin_reward: integer
 }
 ```
 
@@ -232,7 +233,7 @@ without internal traces. Authentication failures use `WWW-Authenticate: Bearer`.
 | Dashboard | GET missions + GET me/progress |
 | Open/start/resume mission | POST mission/start, then GET mission detail |
 | Submit puzzle | POST puzzle/code for Mission 1 or puzzle/attempts for later missions, then refresh me/progress |
-| Leaderboard | GET leaderboard; refresh after scoring if visible |
+| Leaderboard | GET leaderboard; refresh after scoring or buying a hint |
 | Logout | POST logout, clear token and private UI state |
 
 Disable duplicate submission buttons while a request is pending. On a network
@@ -284,3 +285,8 @@ response returns the wallet and each accessible puzzle's `coin_reward`,
 price within a puzzle and the price at the same tier in later puzzles increase.
 Purchase numbers start at 1. Retrying a purchase returns the previously
 unlocked hint at no additional cost. Previously recorded purchase prices apply.
+The leaderboard ranks by `net_coins`: puzzle rewards plus completed-mission
+bonuses minus the prices recorded for purchased hints. The 20 starting coins
+are excluded, so `net_coins` equals the player's wallet minus 20 and may be
+zero or negative. Ties break by puzzles solved (descending), then username.
+The legacy `score` field remains puzzle points and does not determine rank.

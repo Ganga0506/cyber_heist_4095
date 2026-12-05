@@ -25,7 +25,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import AccountMfa, Mission, Puzzle, PuzzleAttempt, User, UserProgress
+from models import AccountMfa, HintPurchase, Mission, Puzzle, PuzzleAttempt, User, UserProgress
 from schemas import (
     HealthResponse,
     LeaderboardResponse,
@@ -35,7 +35,7 @@ from schemas import (
 )
 from seed import DEMO_USERS, init_db, seed
 from database import SessionLocal
-from gameplay import MISSION_COIN_REWARD, accessible_mission, bearer, completed_mission_progress, current_user, router
+from gameplay import MISSION_COIN_REWARD, STARTING_COINS, accessible_mission, bearer, completed_mission_progress, current_user, router
 from learning import lesson_for
 from economy import puzzle_reward_totals
 from google_signin import public_origin, router as google_router
@@ -54,7 +54,8 @@ LOCAL_FRONTEND_ORIGINS = [
 ]
 
 SCORING_NOTE = (
-    "Rank is based on lifetime puzzle and mission coins, then distinct solved puzzles and username. "
+    "Rank is based on net coins: puzzle and mission rewards minus recorded hint prices, "
+    f"excluding the {STARTING_COINS} starting coins; ties use distinct solved puzzles and username. "
     "The legacy score field is calculated from puzzle_attempts."
 )
 LEADERBOARD_LIMIT = 100
@@ -205,14 +206,22 @@ def leaderboard(
         .subquery()
     )
     puzzle_rewards = puzzle_reward_totals(db).subquery()
-    coins = func.coalesce(rewards.c.coins, 0) + func.coalesce(puzzle_rewards.c.coins, 0)
+    hint_spending = (
+        db.query(HintPurchase.user_id, func.sum(HintPurchase.price).label("coins"))
+        .group_by(HintPurchase.user_id)
+        .subquery()
+    )
+    net_coins = (func.coalesce(rewards.c.coins, 0)
+                 + func.coalesce(puzzle_rewards.c.coins, 0)
+                 - func.coalesce(hint_spending.c.coins, 0))
     rows = (
-        db.query(User.username, score.label("score"), solved.label("puzzles_solved"), coins.label("coins_earned"))
+        db.query(User.username, score.label("score"), solved.label("puzzles_solved"), net_coins.label("net_coins"))
         .outerjoin(best_attempt, best_attempt.c.user_id == User.id)
         .outerjoin(rewards, rewards.c.user_id == User.id)
         .outerjoin(puzzle_rewards, puzzle_rewards.c.user_id == User.id)
-        .group_by(User.id, User.username, rewards.c.coins, puzzle_rewards.c.coins)
-        .order_by(coins.desc(), solved.desc(), User.username.asc())
+        .outerjoin(hint_spending, hint_spending.c.user_id == User.id)
+        .group_by(User.id, User.username, rewards.c.coins, puzzle_rewards.c.coins, hint_spending.c.coins)
+        .order_by(net_coins.desc(), solved.desc(), User.username.asc())
         .limit(LEADERBOARD_LIMIT)
         .all()
     )
@@ -222,7 +231,7 @@ def leaderboard(
             "username": row.username,
             "score": int(row.score or 0),
             "puzzles_solved": int(row.puzzles_solved or 0),
-            "coins_earned": row.coins_earned,
+            "net_coins": row.net_coins,
         }
         for index, row in enumerate(rows, start=1)
     ]
