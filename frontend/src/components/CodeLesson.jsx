@@ -3,6 +3,11 @@ import { useState } from "react";
 import { api } from "../api";
 import { PuzzleActions } from "./PuzzleActions";
 
+function formatValue(value) {
+  if (typeof value === "boolean") return value ? "True" : "False";
+  return JSON.stringify(value);
+}
+
 export function CodeLesson({
   puzzle,
   code,
@@ -62,10 +67,10 @@ export function CodeLesson({
 
   return (
     <div className="code-lesson">
-      <label htmlFor="lesson-code">Python expression</label>
+      <label htmlFor="lesson-code">Python code</label>
       <p id="console-help" className="muted">
-        Enter an expression. The test results show the value it returns for each
-        input.
+        Use local variables and print(value) to debug. Finish with an expression
+        or return value for the tests to check.
       </p>
       <textarea
         id="lesson-code"
@@ -90,7 +95,7 @@ export function CodeLesson({
         onReset={() => edit(lesson.starter)}
         onNext={onNext}
       />
-      <div role="status">
+      <div className="test-report" role="status">
         {saved && <p className="save-note">Draft saved.</p>}
         {report && (
           <>
@@ -111,25 +116,34 @@ export function CodeLesson({
                   : "Review the test results and try again.")}
             </p>
             {report.cases.map((test, index) => (
-              <div className="evidence" key={index}>
-                <div>
-                  Test {index + 1} ·{" "}
-                  {test.status === "skipped"
-                    ? "Skipped"
-                    : test.error
-                      ? "Evaluation error"
-                      : test.passed
-                        ? "Passed"
-                        : "Failed"}
-                </div>
-                <pre>{`Input     ${JSON.stringify(test.inputs)}\nExpected  ${JSON.stringify(test.expected)}\n${test.status === "skipped" ? "Output    Skipped before evaluation" : test.error ? `Error     ${test.error}` : `Output    ${JSON.stringify(test.output)}`}`}</pre>
-              </div>
+              <section className="test-case" key={index}>
+                <h4>Test {index + 1} <span>{test.status === "skipped"
+                  ? "Skipped"
+                  : test.error ? "Error" : test.passed ? "Passed" : "Failed"}</span></h4>
+                <dl>
+                  <dt>Input</dt>
+                  <dd><pre>{Object.entries(test.inputs)
+                    .map(([name, value]) => `${name} = ${formatValue(value)}`)
+                    .join("\n")}</pre></dd>
+                  <dt>Expected</dt>
+                  <dd><pre>{formatValue(test.expected)}</pre></dd>
+                  <dt>{test.error ? "Error" : "Result"}</dt>
+                  <dd><pre>{test.status === "skipped"
+                    ? "Skipped before evaluation"
+                    : test.error || formatValue(test.output)}</pre></dd>
+                </dl>
+                {test.debug?.length > 0 && (
+                  <div className="test-debug">
+                    <h5>Debug output</h5>
+                    <pre aria-label="Debug output">{test.debug.join("\n")}</pre>
+                  </div>
+                )}
+              </section>
             ))}
             {report.attempt?.is_correct && <p>Puzzle solved.</p>}
           </>
         )}
       </div>
-      {solved && <p className="solved-message">{lesson.recap}</p>}
     </div>
   );
 }

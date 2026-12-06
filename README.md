@@ -37,13 +37,13 @@ The story has five missions, in this order:
 
 | Order | Mission | Topic | MVP |
 | --- | --- | --- | --- |
-| 1 | THE SETUP | Encoding and Digital Forensics | Yes |
-| 2 | THE PERIMETER | Networking and HTTP | Yes |
-| 3 | THE ENCRYPTION LAYER | Cryptography and Hashing | Yes |
-| 4 | INSIDE THE SYSTEM | Code Analysis and Access Control | Yes |
-| 5 | THE FINAL HEIST | Integrated Cybersecurity Challenges | Yes |
+| 1 | THE SETUP | Encoding and Phishing Triage | Yes |
+| 2 | THE PERIMETER | API Routing and Request Correlation | Yes |
+| 3 | THE ENCRYPTION LAYER | Ciphers and Integrity Verification | Yes |
+| 4 | INSIDE THE SYSTEM | Binary Permissions and Least Privilege | Yes |
+| 5 | THE FINAL HEIST | Incident Response and Evidence Correlation | Yes |
 
-New players follow 1 -> 2 -> 3 -> 4 -> 5. Solve every puzzle in a mission to unlock the next. Players who already unlocked Mission 5 keep access, saved completion, and rewards. Normal API startup enables Missions 3 and 4 in existing catalogs and preserves their mission and puzzle IDs.
+New players follow 1 -> 2 -> 3 -> 4 -> 5. Solve every puzzle in a mission to unlock the next. Players who already unlocked Mission 5 keep access, saved completion, and rewards. Normal API startup refreshes the catalog in place and preserves mission and puzzle IDs. Mission 1 uses coding for both puzzles. Missions 3 through 5 pair a text puzzle with a coding challenge using the same bounded expression editor.
 
 ## Folder structure
 

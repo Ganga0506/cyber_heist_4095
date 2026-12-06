@@ -1,8 +1,7 @@
 # Console security
 
-Mission 1 runs a small, server-defined expression language over fictional lesson
-inputs. The accepted grammar is text and Boolean literals, the lesson's exact
-input names, equality, and one explicitly approved text function per lesson.
+Coding puzzles in Missions 1 and 3 through 5 run a small expression language over fictional lesson
+inputs. It accepts local assignments, standalone print(value), and a final expression or return. Expressions use text and Boolean literals, known names, equality, Boolean conjunction, and the lesson's approved text functions.
 Output, including decoded markup-like text, is data rendered through React text
 nodes. The evaluator receives only fixture values. Draft storage, identity,
 test comparison, scoring, and mission unlocks stay in the game API.
@@ -19,13 +18,14 @@ test comparison, scoring, and mission unlocks stay in the game API.
 
 The API rejects malformed Unicode, null characters, unexpected fields, and
 values that exceed the field limits. Account queries bind input values as
-parameters. Password punctuation remains valid, and React renders console
+parameters. Draft text uses the same ORM parameter binding and reaches only the
+expression parser on run or submit. Password punctuation remains valid, and React renders console
 output as text.
 
 | Threat | Control |
 | --- | --- |
-| User input reaching executable or privileged capabilities | Parse and validate the complete tree before interpreting it. Dispatch only the approved functions on strings and reject unsupported syntax and identifiers. The evaluator has no interfaces for files, processes, network, imports, or player data. |
-| Resource exhaustion | Limit source to 512 characters and 1,024 UTF-8 bytes, the accepted tree to 48 expression nodes and 12 levels, and each text value to 512 UTF-8 bytes. The server supplies at most five test fixtures. Check a shared 50 ms monotonic deadline at validation and evaluation steps. |
+| User input reaching executable or privileged capabilities | Parse and validate the complete tree before interpreting it. Dispatch only the approved functions on strings and reject unsupported syntax and identifiers. Each case uses a fresh dictionary for local variables. The evaluator has no interfaces for files, processes, network, imports, or player data. |
+| Resource exhaustion | Limit source to 512 characters and 1,024 UTF-8 bytes, the accepted tree to 12 statements, 48 statement and expression nodes combined, and 12 levels of expression nesting, and each text value to 512 UTF-8 bytes. Each public case can return up to 1,024 UTF-8 bytes of debug output. Private cases use the same bound and discard their logs. The server supplies at most five test fixtures. Check a shared 50 ms monotonic deadline at validation and evaluation steps. |
 | Repeated or simultaneous jobs | Admit 30 console requests per account per minute, one active request per account, and four active requests per API process. Bound the account bucket table to 2,048 entries and reject excess work. Production also applies the existing request-body and per-IP guards. |
 | Cross-player access or score manipulation | Bind drafts to the authenticated account and puzzle. Use server-provided tests and existing transactional scoring. Timeouts and unexpected evaluator errors roll back pending work. |
 | Output injection or sensitive logs | Render output as text and use fixed diagnostic messages. Emit aggregate policy warnings and fixed failure categories without source, output, account IDs, or credentials. |

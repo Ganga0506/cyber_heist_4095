@@ -99,9 +99,6 @@ export function MissionPage({
               {action} ↗
             </a>
           )}
-          <a className="button" href="#/">
-            Back to missions
-          </a>
           {!locked && (
             <button disabled={busy} onClick={load}>
               Retry briefing
@@ -115,7 +112,7 @@ export function MissionPage({
     puzzleProgress = saved?.puzzles.find((p) => p.puzzle_id === puzzle?.id),
     solved = puzzleProgress?.solved,
     complete = saved?.status === "completed";
-  const lessons = mission.puzzles.filter((p) => p.lesson);
+  const reviews = (saved?.puzzles ?? []).filter((item) => item.solution);
   const next = progress?.missions.find(
     (item) => item.mission_order > mission.mission_order &&
       ["available", "in_progress"].includes(item.status),
@@ -172,17 +169,14 @@ export function MissionPage({
   }
   return (
     <>
-      <a className="back-link" href="#/">
-        ← Back to mission control
-      </a>
       <div className="page-heading mission-briefing">
         <div>
           <p className="eyebrow">
-            MISSION {String(mission.mission_order).padStart(2, "0")} /{" "}
-            {mission.topic}
+            MISSION {String(mission.mission_order).padStart(2, "0")}
           </p>
           <h1>{mission.title}</h1>
           <p>{mission.description}</p>
+          <p><strong>Concept</strong> {mission.topic}</p>
         </div>
         <span className={`badge ${complete ? "success" : ""}`}>
           {complete ? "Completed" : "In progress"}
@@ -214,25 +208,27 @@ export function MissionPage({
               </span>
             )}
           </div>
-          {lessons.length > 0 && (
-            <details>
-              <summary>Mission recap</summary>
-              <ul>
-                {lessons.map(({ id, lesson }) => (
-                  <li key={id}>{lesson.recap}</li>
-                ))}
-              </ul>
+          {reviews.length > 0 && (
+            <details className="mission-review">
+              <summary>Review answers</summary>
+              <dl>
+                {reviews.map(({ puzzle_id, solution }) => {
+                  const entry = mission.puzzles.find((item) => item.id === puzzle_id);
+                  return (
+                    <div key={puzzle_id}>
+                      <dt>{entry?.lesson?.title ?? entry?.title}</dt>
+                      <dd><pre>{solution.answer}</pre></dd>
+                    </div>
+                  );
+                })}
+              </dl>
             </details>
           )}
-          <a
-            className="button primary"
-            href={nextId && mission.mission_order !== 5 ? `#/missions/${nextId}` : "#/leaderboard"}
-          >
-            {nextId && mission.mission_order !== 5
-              ? `Go to ${nextTitle}`
-              : "View leaderboard"}{" "}
-            <span aria-hidden="true">&#9654;</span>
-          </a>
+          {nextId && mission.mission_order !== 5 && (
+            <a className="button primary" href={`#/missions/${nextId}`}>
+              Go to {nextTitle} <span aria-hidden="true">&#9654;</span>
+            </a>
+          )}
         </section>
       )}
       <div className="play-layout">
@@ -246,7 +242,7 @@ export function MissionPage({
           )}
           <p>
             {mission.puzzles.filter(lessonSolved).length} of{" "}
-            {mission.puzzles.length} {lessons.length ? "lessons" : "puzzles"}{" "}
+            {mission.puzzles.length} puzzles{" "}
             complete
           </p>
           {mission.puzzles.length > 0 && (
@@ -278,11 +274,6 @@ export function MissionPage({
               <span>{p.lesson?.title ?? p.title}</span>
             </button>
           ))}
-          <p className="save-note">
-            {lessons.length
-              ? "Run tests, submit code, or save a draft to resume from another visit."
-              : "Progress saves after every answer. You can leave and return any time."}
-          </p>
         </aside>
         {puzzle ? (
           <article className="panel puzzle-panel" key={puzzle.id}>
@@ -298,7 +289,7 @@ export function MissionPage({
               )}
             </div>
             <h2>{puzzle.lesson?.title ?? puzzle.title}</h2>
-            <PuzzleWorkspace missionId={id} puzzle={puzzle}>
+            <PuzzleWorkspace missionId={id} puzzle={puzzle} solution={puzzleProgress?.solution}>
               {puzzle.lesson ? (
                 <CodeLesson
                   puzzle={puzzle}
@@ -326,15 +317,11 @@ export function MissionPage({
                   {solved ? (
                     <div className="solved-message" role="status">
                       <span aria-hidden="true">&#10003;</span>
-                      <span><strong>Puzzle solved.</strong> You can check another answer without changing your score.</span>
+                      <strong>Puzzle solved.</strong>
                     </div>
                   ) : null}
                   <form onSubmit={submit} aria-busy={busy}>
                       <label htmlFor="answer">Submit your answer</label>
-                      <p id="answer-help" className="muted">
-                        Submit the format requested in the briefing. Capitalization
-                        and surrounding spaces don’t matter.
-                      </p>
                       <input
                         id="answer"
                         value={answers[puzzle.id] || ""}
@@ -349,7 +336,6 @@ export function MissionPage({
                         autoComplete="off"
                         spellCheck={false}
                         placeholder="Enter your answer"
-                        aria-describedby="answer-help"
                       />
                       <PuzzleActions
                         solved={solved}

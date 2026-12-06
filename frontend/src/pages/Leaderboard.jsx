@@ -11,7 +11,6 @@ export function Leaderboard({ leaders, session, loading }) {
           </h1>
           <p>Complete missions to earn coins and climb the rankings.</p>
         </div>
-        <span className="badge">GLOBAL RANKINGS</span>
       </div>
       <div className="podium">
         {leaders.slice(0, 3).map((agent, i) => (

@@ -1,7 +1,6 @@
 """API response shapes.
 
-Puzzle solutions, password hashes, and email addresses are intentionally
-absent. Adding them here would publish them through the FastAPI routes.
+Public responses omit solutions and private account fields.
 """
 
 from datetime import datetime
@@ -64,6 +63,11 @@ class ProgressItem(BaseModel):
     puzzles: list["PuzzleProgress"] = Field(default_factory=list)
 
 
+class SolutionReview(BaseModel):
+    answer: str
+    explanation: str
+
+
 class PuzzleProgress(BaseModel):
     puzzle_id: int
     solved: bool
@@ -72,6 +76,7 @@ class PuzzleProgress(BaseModel):
     purchased_hints: list[str] = Field(default_factory=list)
     hint_prices: list[int] = Field(default_factory=list)
     coin_reward: int = 0
+    solution: SolutionReview | None = None
 
 
 class PlayerProgress(BaseModel):

@@ -21,11 +21,11 @@ from console_expression import MAX_SOURCE_CHARS, ConsoleRejected, ConsoleSyntaxE
 from console_guard import console_gate
 from models import AccountMfa, AuthSession, HintPurchase, LessonDraft, Mission, Puzzle, PuzzleAttempt, User, UserProgress, utc_now
 from economy import challenge, puzzle_reward_totals
-from learning import lesson_for, run_cases, skipped_cases
+from learning import lesson_for, lesson_key, run_cases, skipped_cases
 from mfa import accept_factor
 from schemas import PlayerProgress, ProgressItem
 from security import DUMMY_PASSWORD_HASH, breached_password, hash_password, hash_solution, password_needs_rehash, verify_password
-from seed import DEMO_USERS
+from seed import DEMO_PUZZLES, DEMO_USERS
 
 router = APIRouter(prefix="/api")
 bearer = HTTPBearer(auto_error=False)
@@ -34,6 +34,33 @@ SESSION_LIFETIME = timedelta(hours=8)
 STARTING_COINS = 20
 MISSION_COIN_REWARD = 10
 EMAIL_PATTERN = re.compile(r"[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+")
+
+
+CATALOG_ANSWERS = {puzzle["id"]: puzzle["answer"] for puzzle in DEMO_PUZZLES}
+CODE_SOLUTIONS = {
+    1: "decode64(encoded)",
+    2: "(lower(sender_domain) == lower(trusted_domain)\n and lower(reply_domain) == lower(trusted_domain))",
+    6: "lower(prefix8(digest)) == lower(expected_prefix)",
+    8: 'role == "auditor" and read_bit and export_bit',
+    10: '(first == "isolate" and second == "preserve"\n and third == "report" and ticket_logged)',
+}
+TEXT_EXPLANATIONS = {
+    3: "The POST route leads to vault-core. Request r17 connects the gateway scope to the successful response's key series and serial. Join those three fields in that order.",
+    4: "Only a3 reaches vault-core with status 200 on the correct route. Its span comes from the gateway row and its receipt from the upstream row.",
+    5: "Binary 0011 is 3. Shifting GLKFUR back by three letters gives DIHCRO. Reversing those letters recovers the original label.",
+    7: "The auditor with mask 0101 has export and read access. The four groups in that row's record tag decode to 2, 4, 6, and 8.",
+    9: "The note ends in A1 and the key ends in 17. Only the north row matches both. Write the bay first, then the full note and key.",
+}
+
+
+def solution_review(puzzle):
+    lesson = lesson_for(puzzle)
+    if lesson and puzzle.id in CODE_SOLUTIONS:
+        return {"answer": CODE_SOLUTIONS[puzzle.id], "explanation": lesson.recap}
+    answer = CATALOG_ANSWERS.get(puzzle.id)
+    if answer and puzzle.id in TEXT_EXPLANATIONS and hash_solution(answer) == puzzle.solution_hash:
+        return {"answer": answer, "explanation": TEXT_EXPLANATIONS[puzzle.id]}
+    return None
 
 
 class RequestBody(BaseModel):
@@ -221,6 +248,7 @@ def progress_item(db, mission, row, best):
             puzzles.append({"puzzle_id": puzzle.id, "solved": puzzle.id in best,
                             "points_earned": best.get(puzzle.id, 0), "draft": drafts.get(puzzle.id),
                             "coin_reward": reward, "hint_prices": prices,
+                            "solution": solution_review(puzzle) if puzzle.id in best else None,
                             "purchased_hints": [hints[index] for index in purchased.get(puzzle.id, [])]})
     return ProgressItem(
         mission_id=mission.id, title=mission.title, mission_order=mission.mission_order,
@@ -357,13 +385,14 @@ def lesson_code(puzzle_id: int, body: CodeBody, user: User = Depends(current_use
 def handle_lesson_code(db, user, puzzle_id, body):
     puzzle, mission, row, best = started_lesson(db, user, puzzle_id)
     if body.action != "save":
+        key = lesson_key(puzzle)
         try:
-            report = run_cases(puzzle.puzzle_order, body.code, final=body.action == "submit")
+            report = run_cases(key, body.code, final=body.action == "submit")
         except ConsoleSyntaxError as error:
-            report = skipped_cases(puzzle.puzzle_order, str(error), "syntax_error")
+            report = skipped_cases(key, str(error), "syntax_error")
         except ConsoleRejected as error:
             console_gate.policy_rejection()
-            report = skipped_cases(puzzle.puzzle_order, str(error), "blocked")
+            report = skipped_cases(key, str(error), "blocked")
         except ConsoleTimeout:
             logger.warning("console_evaluation_stopped reason=deadline")
             raise HTTPException(503, "Console evaluation timed out. Try again shortly.") from None
@@ -432,7 +461,7 @@ def check_lesson_order(db, puzzle, mission, best):
     previous = db.query(Puzzle.id).filter(Puzzle.mission_id == mission.id,
                                           Puzzle.puzzle_order < puzzle.puzzle_order)
     if puzzle.id not in best and any(previous_id not in best for (previous_id,) in previous):
-        raise HTTPException(403, "Complete the previous lesson first")
+        raise HTTPException(403, "Complete the previous puzzle first")
 
 
 def started_puzzle(db, user, puzzle_id):

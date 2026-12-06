@@ -1,8 +1,7 @@
 """Create the Cyber Heist tables and insert fictional demo records.
 
-Running this file twice does not duplicate rows. Existing usernames, mission
-numbers, puzzle slots, progress rows, and attempt timestamps are left as they
-are. Demo passwords are development-only. See README.md.
+Running this file twice does not duplicate rows. Catalog content is refreshed
+in place so existing puzzle and mission references stay valid. Demo passwords are development-only. See README.md.
 
 The plaintext puzzle answers below are used only to compute solution_hash.
 They are not written to the database.
@@ -68,56 +67,40 @@ DEMO_MISSIONS = [
     {
         "id": 1,
         "title": "THE SETUP",
-        "description": (
-            "Investigate fictional leaked files and hidden clues to locate "
-            "the first access point. This mission introduces encoding and "
-            "digital forensics."
-        ),
-        "topic": "Encoding and Digital Forensics",
+        "description": "Decode an intercepted clue, then compare two message headers with a trusted directory to flag a suspicious reply destination.",
+        "topic": "Encoding and Phishing Triage",
         "mission_order": 1,
         "is_mvp": True,
     },
     {
         "id": 2,
         "title": "THE PERIMETER",
-        "description": (
-            "Explore a simulated network and read sample web traffic to "
-            "discover an access key. This mission introduces networking and HTTP."
-        ),
-        "topic": "Networking and HTTP",
+        "description": "Trace simulated gateway requests using method, path, service, and request ID across independent logs.",
+        "topic": "API Routing and Request Correlation",
         "mission_order": 2,
         "is_mvp": True,
     },
     {
         "id": 3,
         "title": "THE ENCRYPTION LAYER",
-        "description": (
-            "Decode a short cipher and compare a hash prefix to recover a "
-            "hidden word. This mission introduces cryptography and hashing."
-        ),
-        "topic": "Cryptography and Hashing",
+        "description": "Recover a label from a two-part cipher, then write a verifier for fictional manifest fingerprints.",
+        "topic": "Ciphers and Integrity Verification",
         "mission_order": 3,
         "is_mvp": True,
     },
     {
         "id": 4,
         "title": "INSIDE THE SYSTEM",
-        "description": (
-            "Read fictional program logic and a small access policy. This "
-            "mission introduces code analysis and access control."
-        ),
-        "topic": "Code Analysis and Access Control",
+        "description": "Interpret a binary permission mask and write a policy that checks both role and permissions.",
+        "topic": "Binary Permissions and Least Privilege",
         "mission_order": 4,
         "is_mvp": True,
     },
     {
         "id": 5,
         "title": "THE FINAL HEIST",
-        "description": (
-            "Combine tokens from earlier missions in a fictional multi-stage "
-            "vault puzzle. This mission ties the story together."
-        ),
-        "topic": "Integrated Cybersecurity Challenges",
+        "description": "Correlate earlier evidence with a vault manifest, then verify a response timeline and its reporting record.",
+        "topic": "Incident Response and Evidence Correlation",
         "mission_order": 5,
         "is_mvp": True,
     },
@@ -143,15 +126,11 @@ DEMO_PUZZLES = [
     {
         "id": 2,
         "mission_id": 1,
-        "title": "Demo: Phishing Sign",
-        "description": "Demo puzzle. Name the suspicious sign in one fictional message.",
+        "title": "Demo: Message Header Cross-check",
+        "description": "Compare two fictional message headers with a trusted directory.",
         "puzzle_type": "forensics",
         "instructions": (
-            "Fictional message, not a real email. From security@uconn-help.example. "
-            "Subject: Mailbox expires tonight. The link host is uconn-help.example, "
-            "which is not the real university site. Which label fits this sign? "
-            "A) LOOKALIKE-DOMAIN B) ENCRYPTED-ATTACHMENT C) MISSING-SUBJECT. "
-            "Submit the label only."
+            "Use the console to check both header domains for an exact, case-insensitive match."
         ),
         "answer": "LOOKALIKE-DOMAIN",
         "points": 80,
@@ -160,14 +139,27 @@ DEMO_PUZZLES = [
     {
         "id": 3,
         "mission_id": 2,
-        "title": "Demo: Response Header",
-        "description": "Demo puzzle. Read a simulated HTTP response from a fictional gate.",
+        "title": "Demo: Follow the Gateway Route",
+        "description": "Identify the matching route and join the gateway and upstream records by request ID.",
         "puzzle_type": "http",
         "instructions": (
-            "Simulated response only. No live server is contacted. "
-            "Status line: HTTP/1.1 200 OK. Header: Content-Type: text/plain. "
-            "Header: X-Access-Key: PERIM-KEY-17. Body: gate=closed. "
-            "Submit the value of the X-Access-Key header."
+            "Route table (first exact method and path match wins):\n"
+            "GET /vault/status -> preview\n"
+            "POST /vault/status -> vault-core\n"
+            "POST /vault/check -> diagnostics\n"
+            "\n"
+            "Gateway (request ID | method | path | scope):\n"
+            "r17 | POST | /vault/status | PERIM\n"
+            "r18 | GET | /vault/status | PREVIEW\n"
+            "r19 | POST | /vault/check | CHECK\n"
+            "\n"
+            "Upstream (request ID | service | status | X-Key-Series | X-Key-Serial):\n"
+            "r19 | diagnostics | 200 | PROBE | 19\n"
+            "r18 | preview | 200 | CACHE | 18\n"
+            "r17 | vault-core | 200 | KEY | 17\n"
+            "\n"
+            "Trace the POST to /vault/status, confirm the service and successful response, "
+            "then assemble the access key as SCOPE-SERIES-SERIAL."
         ),
         "answer": "PERIM-KEY-17",
         "points": 100,
@@ -176,43 +168,56 @@ DEMO_PUZZLES = [
     {
         "id": 4,
         "mission_id": 2,
-        "title": "Demo: Request Log",
-        "description": "Demo puzzle. Pick one line from a fictional request log.",
+        "title": "Demo: Reconstruct the Successful Request",
+        "description": "Correlate response and request logs and check the route's method and service.",
         "puzzle_type": "networking",
         "instructions": (
-            "Simulated log from a fictional service: "
-            "10:01 GET /health 200; 10:02 GET /status 200; 10:03 POST /login 401. "
-            "Which request returned 200 and was not the health check? "
-            "Submit the method and path, for example POST /login."
+            "Routing policy: GET /status -> vault-core. POST /status -> diagnostics. GET /health -> monitor.\n"
+            "\n"
+            "Gateway (request ID | route | span):\n"
+            "a1 | GET /health | OPS2\n"
+            "a2 | POST /status | M81D\n"
+            "a3 | GET /status | C82F\n"
+            "a4 | GET /status | D44A\n"
+            "a5 | GET /status | L99Q\n"
+            "\n"
+            "Upstream (request ID | service | status | receipt):\n"
+            "a5 | vault-core | 403 | D3NH\n"
+            "a1 | monitor | 200 | 8YRG\n"
+            "a4 | preview | 200 | FJ25\n"
+            "a2 | diagnostics | 200 | C6WA\n"
+            "a3 | vault-core | 200 | 7K2M\n"
+            "\n"
+            "Find the request that reached vault-core with status 200 and followed the routing policy. "
+            "Build its trace reference as REQUEST-ID:SPAN:RECEIPT."
         ),
-        "answer": "GET /status",
+        "answer": "a3:C82F:7K2M",
         "points": 90,
         "puzzle_order": 2,
     },
     {
         "id": 5,
         "mission_id": 3,
-        "title": "Demo: Caesar Shift",
-        "description": "Demo puzzle. Reverse a three-letter Caesar shift.",
+        "title": "Demo: Recover the Cipher Label",
+        "description": "Undo a keyed Caesar shift and reverse a recorded transformation.",
         "puzzle_type": "cryptography",
         "instructions": (
-            "The fictional ciphertext FDHVDU was shifted forward by 3 letters. "
-            "Submit the original word in capital letters."
+            "The encoder reversed a six-letter label, then shifted each letter forward by a binary key.\n"
+            "Key: 0011 (place values 8, 4, 2, 1). Ciphertext: GLKFUR.\n"
+            "Undo the shift with alphabet wraparound, then undo the reversal. Submit the original label."
         ),
-        "answer": "CAESAR",
+        "answer": "ORCHID",
         "points": 100,
         "puzzle_order": 1,
     },
     {
         "id": 6,
         "mission_id": 3,
-        "title": "Demo: Hash Prefix",
-        "description": "Demo puzzle. Match a short SHA-256 prefix to a candidate word.",
+        "title": "Demo: Manifest Fingerprint",
+        "description": "Check a case-insensitive prefix in a fictional digest.",
         "puzzle_type": "hashing",
         "instructions": (
-            "A fictional vault label was hashed with SHA-256. The digest begins "
-            "with e6f0a1fb. Candidates: lock, vault, key. Submit the matching "
-            "word in lowercase. This compares a known prefix. It is not password cracking."
+            "Use the console to compare precomputed fingerprint prefixes against a reference."
         ),
         "answer": "vault",
         "points": 120,
@@ -221,13 +226,21 @@ DEMO_PUZZLES = [
     {
         "id": 7,
         "mission_id": 4,
-        "title": "Demo: Read the Check",
-        "description": "Demo puzzle. Read a fictional authentication function.",
-        "puzzle_type": "code-analysis",
+        "title": "Demo: Decode the Permission Mask",
+        "description": "Apply a role and a least-privilege permission rule to four records.",
+        "puzzle_type": "access-control",
         "instructions": (
-            "This function is fictional and does not protect a real account. "
-            "def allow_entry(pin): grant access only when pin equals 2468. "
-            "What PIN does the function accept? Submit the digits only."
+            "The four bits from left to right represent admin, export, write, read. A 1 grants that permission.\n"
+            "Find the auditor with read and export access and with neither admin nor write access.\n"
+            "\n"
+            "Role | permissions | encoded record tag\n"
+            "auditor | 0111 | 0001 0011 0101 0111\n"
+            "auditor | 0101 | 0010 0100 0110 1000\n"
+            "analyst | 0101 | 0011 0101 0111 1001\n"
+            "auditor | 1101 | 0100 0110 1000 0000\n"
+            "\n"
+            "Decode the matching tag. Each group is one decimal digit with place values 8, 4, 2, 1. "
+            "Submit the four digits in order without spaces."
         ),
         "answer": "2468",
         "points": 100,
@@ -236,13 +249,11 @@ DEMO_PUZZLES = [
     {
         "id": 8,
         "mission_id": 4,
-        "title": "Demo: Night Access Policy",
-        "description": "Demo puzzle. Read a fictional access-control table.",
+        "title": "Demo: Export Policy",
+        "description": "Check the role and two decoded permission flags.",
         "puzzle_type": "access-control",
         "instructions": (
-            "Fictional policy. analyst: night access no. auditor: night access yes. "
-            "guest: night access no. Which role is allowed night access? "
-            "Submit the role name in lowercase."
+            "Use the console to enforce a role and permission policy against fictional records."
         ),
         "answer": "auditor",
         "points": 90,
@@ -251,30 +262,33 @@ DEMO_PUZZLES = [
     {
         "id": 9,
         "mission_id": 5,
-        "title": "Demo: Join the Tokens",
-        "description": "Demo puzzle. Combine two tokens from earlier demo puzzles.",
+        "title": "Demo: Reconcile the Vault Manifest",
+        "description": "Match a decoded note and a routed response to separate manifest fields.",
         "puzzle_type": "integrated",
         "instructions": (
-            "Take the plaintext from the Base64 access note and the X-Access-Key "
-            "value from the simulated HTTP response. Join them with one hyphen, "
-            "access note first. Example shape: FIRST-TOKEN-SECOND-TOKEN. "
-            "The vault is fictional."
+            "Recover the access note from Mission 1 and assemble the vault-core POST key from Mission 2. "
+            "The manifest stores their final segments as checksums.\n"
+            "\n"
+            "KEY SERIAL | NOTE SUFFIX | ARCHIVE BAY\n"
+            "18 | A1 | west\n"
+            "17 | B1 | east\n"
+            "17 | A1 | north\n"
+            "\n"
+            "Use both checksums to identify the archive bay. Submit the bay, full access note, "
+            "and full response key in that order, separated by colons."
         ),
-        "answer": "ACCESS-POINT-A1-PERIM-KEY-17",
+        "answer": "north:ACCESS-POINT-A1:PERIM-KEY-17",
         "points": 150,
         "puzzle_order": 1,
     },
     {
         "id": 10,
         "mission_id": 5,
-        "title": "Demo: Careful Response",
-        "description": "Demo puzzle. Choose a defensive order for a fictional incident.",
+        "title": "Demo: Incident Timeline",
+        "description": "Verify response stage order and confirm the reporting record.",
         "puzzle_type": "integrated",
         "instructions": (
-            "A fictional lab machine shows unexpected files. Which label is the "
-            "careful defensive order? A) ISOLATE-PRESERVE-REPORT "
-            "B) DELETE-EVERYTHING-FIRST C) IGNORE-AND-CONTINUE. "
-            "Submit the chosen label."
+            "Use the console to validate the order and reporting flag of fictional response records."
         ),
         "answer": "ISOLATE-PRESERVE-REPORT",
         "points": 150,
@@ -382,9 +396,11 @@ def seed(session: Session, *, demo: bool = True) -> None:
                     created_at=CATALOG_TIME,
                 )
             )
-        elif row["mission_order"] in (3, 4) and not exists.is_mvp:
-            exists.is_mvp = row["is_mvp"]
+        else:
+            exists.title = row["title"]
             exists.description = row["description"]
+            exists.topic = row["topic"]
+            exists.is_mvp = row["is_mvp"]
     session.flush()
 
     for row in DEMO_PUZZLES:
@@ -407,6 +423,12 @@ def seed(session: Session, *, demo: bool = True) -> None:
                     puzzle_order=row["puzzle_order"],
                 )
             )
+        else:
+            exists.title = row["title"]
+            exists.description = row["description"]
+            exists.puzzle_type = row["puzzle_type"]
+            exists.instructions = row["instructions"]
+            exists.solution_hash = hash_solution(row["answer"])
     session.flush()
 
     for user_id, mission_id, status, completed_at in DEMO_PROGRESS if demo else ():
@@ -496,11 +518,11 @@ def render_seed_sql() -> str:
         )
 
     for row in DEMO_MISSIONS:
-        if row["mission_order"] in (3, 4):
-            lines.append(
-                f"UPDATE missions SET is_mvp = 1, description = {_quote(row['description'])} "
-                f"WHERE mission_order = {row['mission_order']} AND is_mvp = 0;"
-            )
+        lines.append(
+            f"UPDATE missions SET title = {_quote(row['title'])}, "
+            f"description = {_quote(row['description'])}, topic = {_quote(row['topic'])}, "
+            f"is_mvp = {int(row['is_mvp'])} WHERE mission_order = {row['mission_order']};"
+        )
     lines.extend(["", "-- Two demo puzzles for every mission."])
     for row in DEMO_PUZZLES:
         lines.extend(
@@ -519,6 +541,13 @@ def render_seed_sql() -> str:
                 ");",
                 "",
             ]
+        )
+
+        lines.append(
+            f"UPDATE puzzles SET title = {_quote(row['title'])}, "
+            f"description = {_quote(row['description'])}, puzzle_type = {_quote(row['puzzle_type'])}, "
+            f"instructions = {_quote(row['instructions'])}, solution_hash = {_quote(hash_solution(row['answer']))} "
+            f"WHERE mission_id = {row['mission_id']} AND puzzle_order = {row['puzzle_order']};"
         )
 
     lines.extend(

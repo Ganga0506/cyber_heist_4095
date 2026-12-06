@@ -127,13 +127,15 @@ for (const username of ["demo.reader", "demo.player"]) {
     await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Create account & enter" }).click();
     await page.getByRole("link", { name: "Skip intro" }).click();
+    const dock = page.getByRole("navigation", { name: "Main navigation" });
+    await expect(dock.getByRole("link", { name: "World map" })).toBeVisible();
     const continueOperation = page.getByRole("link", {
-      name: /^(Continue|Resume) operation/,
+      name: /^(Enter|Resume) mission/,
     });
     await continueOperation.click();
 
     const guide = page.locator(".puzzle-guide summary");
-    const editor = page.getByLabel("Python expression");
+    const editor = page.getByLabel("Python code");
     const firstSolution = "decode64(encoded)";
     await expect(editor).toBeVisible();
     const codeExtras = ["Run tests", "Save draft", "Reset to starter expression"];
@@ -168,7 +170,7 @@ for (const username of ["demo.reader", "demo.player"]) {
     await expectPuzzleButtons(page, ["Submit code again", ...codeExtras, "Next puzzle →"], "Next puzzle →");
     await page.getByRole("button", { name: "Next puzzle" }).click();
     await expectPuzzleButtons(page, ["Submit code", ...codeExtras], "Submit code");
-    await editor.fill("lower(sender_domain) == lower(trusted_domain)");
+    await editor.fill("lower(sender_domain) == lower(trusted_domain) and lower(reply_domain) == lower(trusted_domain)");
     await page.getByRole("button", { name: "Submit code" }).click();
     await expectPuzzleButtons(page, ["Submit code again", ...codeExtras], null);
     await expect(
@@ -179,10 +181,10 @@ for (const username of ["demo.reader", "demo.player"]) {
     ).toHaveAttribute("href", "#/missions/2");
     await expect(page.getByText("Congratulations! THE PERIMETER is unlocked.")).toBeVisible();
     const answersByMission = [
-      ["PERIM-KEY-17", "GET /status"],
-      ["CAESAR", "vault"],
-      ["2468", "auditor"],
-      ["ACCESS-POINT-A1-PERIM-KEY-17", "ISOLATE-PRESERVE-REPORT"],
+      ["PERIM-KEY-17", "a3:C82F:7K2M"],
+      ["ORCHID", "lower(prefix8(digest)) == lower(expected_prefix)"],
+      ["2468", 'role == "auditor" and read_bit and export_bit'],
+      ["north:ACCESS-POINT-A1:PERIM-KEY-17", 'first == "isolate" and second == "preserve" and third == "report" and ticket_logged'],
     ];
     const nextTitles = ["THE PERIMETER", "THE ENCRYPTION LAYER", "INSIDE THE SYSTEM", "THE FINAL HEIST"];
     for (const [index, [first, second]] of answersByMission.entries()) {
@@ -198,14 +200,31 @@ for (const username of ["demo.reader", "demo.player"]) {
       await expect(page.getByText(/Access denied/)).toBeVisible();
       await answer.fill(first);
       await checkAnswer.click();
+      await expect(page.getByRole("region", { name: "Solved answer" })).toContainText(first);
+      await page.locator(".puzzle-guide summary").click();
+      await expect(page.locator(".guide-content h3").first()).toHaveText("Why the answer works");
       await expectPuzzleButtons(page, ["Submit answer again", "Next puzzle →"], "Next puzzle →");
       await page.getByRole("button", { name: "Next puzzle" }).click();
       await expect(page.getByText("PUZZLE 2 OF 2")).toBeVisible();
-      await expectPuzzleButtons(page, ["Submit answer"], "Submit answer");
-      await expect(page.locator(".puzzle-actions").getByRole("button", { name: "Save draft" })).toHaveCount(0);
-      await answer.fill(second);
-      await checkAnswer.click();
-      await expectPuzzleButtons(page, ["Submit answer again"], null);
+      if (index === 0) {
+        await expectPuzzleButtons(page, ["Submit answer"], "Submit answer");
+        await answer.fill(second);
+        await checkAnswer.click();
+        await expectPuzzleButtons(page, ["Submit answer again"], null);
+      } else {
+        await expectPuzzleButtons(page, ["Submit code", ...codeExtras], "Submit code");
+        await editor.fill(index === 1 ? `print("<em>fingerprint</em>")\nresult = ${second}\nreturn result` : second);
+        await page.getByRole("button", { name: "Run tests" }).click();
+        if (index === 1) {
+          const debug = page.getByLabel("Debug output").first();
+          await expect(debug).toContainText("<em>fingerprint</em>");
+          await expect(debug.locator("em")).toHaveCount(0);
+        }
+        await expect(page.getByText("All tests passed.")).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Mission accomplished." })).toHaveCount(0);
+        await page.getByRole("button", { name: "Submit code" }).click();
+        await expectPuzzleButtons(page, ["Submit code again", ...codeExtras], null);
+      }
       if (title === "THE FINAL HEIST") {
         await expect(page.getByRole("heading", { name: "Campaign complete!" })).toBeVisible();
         await expect(page.getByText("Congratulations! You completed the Cyber Heist campaign.")).toBeVisible();
@@ -214,11 +233,16 @@ for (const username of ["demo.reader", "demo.player"]) {
         await expect(page.getByText(`Congratulations! ${nextTitles[index + 1]} is unlocked.`)).toBeVisible();
         await expect(page.getByRole("link", { name: `Go to ${nextTitles[index + 1]}` })).toBeVisible();
       }
+      const review = page.locator(".mission-review");
+      await review.locator("summary").click();
+      await expect(review.locator("dd")).toHaveCount(2);
+      await expect(review.locator("dd").first()).toHaveText(first);
     }
-    await page.getByRole("link", { name: "View leaderboard" }).click();
+    await dock.getByRole("link", { name: "Leaderboard" }).click();
     await expect(
       page.getByRole("rowheader", { name: `${username} YOU`, exact: true }),
     ).toBeVisible();
+    await expect(dock.getByRole("link", { name: "Leaderboard" })).toHaveAttribute("aria-current", "page");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
