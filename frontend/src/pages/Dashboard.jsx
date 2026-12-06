@@ -8,8 +8,6 @@ import {
 } from "../campaign";
 
 export function Dashboard({ missions, progress, loading }) {
-  const completed =
-    progress?.missions.filter((m) => m.status === "completed").length || 0;
   const next = nextMission(progress);
   const [selectedId, setSelectedId] = useState(null);
   const detailHeading = useRef(null);
@@ -38,49 +36,12 @@ export function Dashboard({ missions, progress, loading }) {
   const solved = saved?.puzzles.filter((p) => p.solved).length || 0;
   return (
     <>
-      <section className="game-stage">
-        <div className="game-stage-copy">
-          <p className="stage-kicker">Campaign / The Silent City</p>
-          <h1>
-            Mission control<span className="accent">.</span>
-          </h1>
-          {next && <p className="stage-mission">{next.title}</p>}
-          <a
-            className="button primary stage-launch"
-            href={next ? `#/missions/${next.mission_id}` : "#/leaderboard"}
-          >
-            {next?.status === "in_progress"
-              ? "Resume operation"
-              : next
-                ? "Continue operation"
-                : "View your ranking"}{" "}
-            <span aria-hidden="true">&#9654;</span>
-          </a>
-          <a className="story-replay" href="#/intro">
-            Replay prologue
-          </a>
-        </div>
-        <div className="stage-stats" aria-label="Campaign progress">
-          <span>
-            <strong>
-              {completed} / {missions.filter((m) => m.is_mvp).length}
-            </strong>{" "}
-            territories cleared
-          </span>
-          <span>
-            <strong>
-              {progress?.puzzles_solved ?? 0} /{" "}
-              {missions
-                .filter((m) => m.is_mvp)
-                .reduce((count, m) => count + m.puzzle_count, 0)}
-            </strong>{" "}
-            puzzles solved
-          </span>
-        </div>
-      </section>
       {missions.length > 0 && (
         <section className="campaign-strip" aria-label="Mission selection">
-          <h2>Campaign route</h2>
+          <div className="campaign-heading">
+            <h1>World map</h1>
+            <a href="#/intro">Replay prologue</a>
+          </div>
           <ol>
             {missions.map((mission) => {
               const status = states[mission.id];
@@ -189,9 +150,6 @@ export function Dashboard({ missions, progress, loading }) {
                 )}
               </p>
             )}
-            <a className="map-rank-link" href="#/leaderboard">
-              View agent leaderboard →
-            </a>
           </aside>
         </div>
       )}

@@ -3,6 +3,20 @@ const http = "https://www.rfc-editor.org/rfc/rfc9110.html";
 const incident = "https://csrc.nist.gov/pubs/sp/800/61/r3/final";
 
 export const topics = {
+  phishing: {
+    title: "From and Reply-To",
+    explanation:
+      "A message can display one sender while directing replies to another address. Compare both domains independently with a trusted directory before treating the message as verified.",
+    example: "Directory: mail.example\nFrom: MAIL.example\nReply-To: mail.example.test\nThe reply destination fails the domain check.",
+    source: ["IETF email message format", "https://www.rfc-editor.org/rfc/rfc5322.html#section-3.6.2"],
+  },
+  binary: {
+    title: "Binary place values and permission flags",
+    explanation:
+      "When reading a binary number, add the place values of the bits set to 1. In a permission mask, each position represents a separate permission and the briefing defines their order.",
+    example: "Binary 0110 = 4 + 2 = 6.\nWith flags ordered edit, read, share, archive, 0110 grants read and share.",
+    source: ["Python documentation on binary representation", python + "library/functions.html#bin"],
+  },
   base64: {
     title: "Base64",
     explanation:
@@ -136,6 +150,20 @@ export const topics = {
 };
 
 export const guides = {
+  "1:1": {
+    topics: ["base64"],
+    steps: [
+      "Find the encoded string in the briefing.",
+      "Decode it and submit the resulting text in the requested format.",
+    ],
+  },
+  "1:2": {
+    topics: ["phishing", "domains"],
+    steps: [
+      "Find the sender and reply destinations in the fictional message.",
+      "Compare their domains with the trusted entry in the directory.",
+    ],
+  },
   "1:1:code": {
     topics: ["base64", "functions"],
     steps: [
@@ -145,81 +173,72 @@ export const guides = {
     ],
   },
   "1:2:code": {
-    topics: ["domains", "comparison"],
+    topics: ["phishing", "domains", "comparison"],
     steps: [
-      "Identify the two values that represent the observed and trusted domains.",
-      "Bring both inputs to the same letter case, then compare their complete values.",
-      "Run the tests and check that changed or extra domain labels return False.",
-    ],
-  },
-  "1:1": {
-    topics: ["base64"],
-    steps: [
-      "Find the encoded string in the briefing.",
-      "Decode it and submit the resulting text in the requested format.",
-    ],
-  },
-  "1:2": {
-    topics: ["domains", "comparison"],
-    steps: [
-      "Find the domain in the fictional message.",
-      "Compare it with the context in the briefing and pick the label for the discrepancy.",
+      "Find the From, Reply-To, and directory domains in each test input.",
+      "Normalize both sides of each comparison to lowercase.",
+      "Combine both comparisons with and. Check that a mismatch in either header returns False.",
     ],
   },
   "2:1": {
-    topics: ["headers", "requests"],
+    topics: ["requests", "headers"],
     steps: [
-      "Locate the header named in the instructions.",
-      "Copy the value after its colon into the answer console.",
+      "Match both the HTTP method and path to select the upstream service.",
+      "Find the gateway request ID and use it to locate the upstream record.",
+      "Confirm the service matches the route, then assemble the key using the scope and both header values.",
     ],
   },
   "2:2": {
     topics: ["requests", "headers"],
     steps: [
-      "Read each log entry as a timestamp, method, path, and status.",
-      "Apply both filters in the briefing and submit the method and path from the matching row.",
+      "Filter upstream records by service and status.",
+      "Find the same request ID in the gateway log and check that its route points to that service.",
+      "Assemble the trace reference from the request ID, gateway span, and upstream receipt.",
     ],
   },
   "3:1": {
-    topics: ["shift"],
+    topics: ["shift", "binary"],
     steps: [
-      "Find the shift amount and direction in the briefing.",
-      "Move each letter in the opposite direction, wrapping at the end of the alphabet when needed.",
+      "Add the place values of the binary digits set to 1.",
+      "Shift each letter backward by that total, wrapping around the alphabet as needed.",
+      "Reverse the resulting text to undo the first encoding step.",
     ],
   },
-  "3:2": {
-    topics: ["hashes"],
+  "3:2:code": {
+    topics: ["hashes", "comparison"],
     steps: [
-      "Treat each supplied label as its own exact string.",
-      "Compare the opening hexadecimal characters of each label's digest with the given prefix.",
+      "Extract the first eight characters of the supplied digest with prefix8.",
+      "Normalize the extracted prefix and the expected prefix before comparing them.",
     ],
   },
   "4:1": {
-    topics: ["conditions", "comparison"],
+    topics: ["binary", "roles"],
     steps: [
-      "Read the fictional condition and identify the value that makes it true.",
-      "Submit the value in the format requested in the briefing.",
+      "Label each bit position with the permission named in the briefing.",
+      "Compare each auditor's mask with the required and forbidden permissions.",
+      "Decode the matching tag by adding the place values in each four-bit group.",
     ],
   },
-  "4:2": {
+  "4:2:code": {
     topics: ["roles", "conditions"],
     steps: [
-      "Identify the permission and time window the briefing asks about.",
-      "Check the matching permission for each role and submit the allowed role.",
+      "Compare the role with the role named in the objective.",
+      "Join the role check and both Boolean flags with and.",
     ],
   },
   "5:1": {
     topics: ["tokens", "base64", "headers"],
     steps: [
-      "Use the briefing to find the two earlier values and their order.",
-      "Join the values with the separator specified in the instructions.",
+      "Collect the decoded note and the key from the matching upstream response.",
+      "Use the last segment of each clue to identify the bay.",
+      "Assemble the bay and both full clues in the requested order.",
     ],
   },
-  "5:2": {
-    topics: ["incidentResponse"],
+  "5:2:code": {
+    topics: ["incidentResponse", "conditions"],
     steps: [
-      "Read the fictional incident and identify which choices limit the impact and preserve evidence.",
-      "Pick the option that also passes the observation to the response team.",
+      "Compare each of the three positions with its required stage.",
+      "Require the reporting flag alongside all three comparisons.",
     ],
   },
 };
