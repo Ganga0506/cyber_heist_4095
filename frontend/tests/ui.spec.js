@@ -1,11 +1,12 @@
 import { test, expect } from "@playwright/test";
-async function mockGame(page, { coding = false, returning = false } = {}) {
-  let started = false,
-    solved = returning ? [1, 2] : [],
-    expired = false;
+async function mockGame(page, { coding = false, returning = false, rival = false } = {}) {
+  let started = rival,
+    solved = returning ? [1, 2] : rival ? [1] : [],
+    expired = false,
+    rankingFailure = false;
   const drafts = {};
   const purchased = {};
-  let coins = 20;
+  let coins = rival ? 26 : 20;
   const missions = [1, 2, 3, 4, 5].map((id) => ({
     id,
     mission_order: id,
@@ -37,7 +38,7 @@ async function mockGame(page, { coding = false, returning = false } = {}) {
   const finalPuzzles = puzzles.map((p) => ({ ...p, id: p.id + 8 }));
   const hintPrices = { 1: [3, 5, 8], 2: [4, 7, 10] };
   const puzzleRewards = { 1: 6, 2: 9 };
-  let earned = 0;
+  let earned = rival ? 6 : 0;
   let spent = 0;
   function completePuzzle(id) {
     if (solved.includes(id)) return 0;
@@ -92,18 +93,34 @@ async function mockGame(page, { coding = false, returning = false } = {}) {
       body = { detail: "Session missing or expired" };
     } else if (path.endsWith("/health")) body = { status: "ok" };
     else if (path === "/api/missions") body = missions;
-    else if (path.endsWith("/leaderboard"))
-      body = {
-        entries: [
-          {
-            rank: 1,
-            username: "test.agent",
-            score: solved.length * 100,
-            puzzles_solved: solved.length,
-            net_coins: earned - spent,
+    else if (path.endsWith("/leaderboard")) {
+      if (rankingFailure) {
+        status = 503;
+        body = { detail: "Rankings unavailable" };
+      } else {
+        const ranked = [
+          { username: "test.agent", puzzles_solved: solved.length, net: earned - spent },
+          ...(rival ? [{ username: "rival.agent", puzzles_solved: 1, net: 5 }] : []),
+        ].sort((a, b) => b.net - a.net || b.puzzles_solved - a.puzzles_solved || a.username.localeCompare(b.username));
+        const rank = ranked.findIndex((row) => row.username === "test.agent") + 1;
+        body = {
+          entries: ranked.map((row, index) => ({
+            rank: index + 1,
+            username: row.username,
+            puzzles_solved: row.puzzles_solved,
+          })),
+          me: {
+            rank,
+            total_players: ranked.length,
+            rank_up_message: !solved.length
+              ? "Solve a puzzle to join the ranking."
+              : rank === 1
+                ? "You're #1! Keep solving to stay on top."
+                : "Solve your next puzzle to rank up.",
           },
-        ],
-      };
+        };
+      }
+    }
     else if (path.endsWith("/auth/register")) {
       status = 201;
       body = { id: 10, username: "test.agent" };
@@ -216,6 +233,8 @@ async function mockGame(page, { coding = false, returning = false } = {}) {
     expire: () => {
       expired = true;
     },
+    failRankings: () => { rankingFailure = true; },
+    restoreRankings: () => { rankingFailure = false; },
   };
 }
 async function login(page) {
@@ -424,26 +443,46 @@ test("coding lessons guide, save, unlock and reset", async ({ page }) => {
   await noOverflow(page);
 });
 
-test("hint spending refreshes net coin ranking and shows negative values", async ({ page }) => {
-  await mockGame(page, { coding: true });
+test("hint spending lowers rank and refreshes private guidance without revealing coins", async ({ page }) => {
+  await mockGame(page, { coding: true, rival: true });
   await login(page);
   await page.getByRole("link", { name: "Leaderboard", exact: true }).click();
-  await expect(page.getByRole("columnheader", { name: "Net coins" })).toBeVisible();
-  await expect(page.getByRole("row", { name: /test.agent/ }).getByRole("img", { name: "0 coins" })).toBeVisible();
+  const ownRank = page.getByRole("region", { name: "Your ranking" });
+  await expect(ownRank.getByRole("heading", { name: "You're 1st of 2" })).toBeVisible();
+  await expect(ownRank).toContainText("You're #1! Keep solving to stay on top.");
+  await expect(page.getByRole("columnheader", { name: /coins/i })).toHaveCount(0);
 
   await page.goto("/#/missions/1");
-  await expect(page.getByRole("button", { name: "Buy hint 1 for 3 coins" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Buy hint 1 for 4 coins" })).toBeVisible();
   const refreshed = page.waitForResponse((response) =>
     response.url().endsWith("/api/leaderboard") && response.request().method() === "GET"
   );
-  await page.getByRole("button", { name: "Buy hint 1 for 3 coins" }).click();
+  await page.getByRole("button", { name: "Buy hint 1 for 4 coins" }).click();
   await refreshed;
-  await expect(page.locator(".lobby-account").getByRole("img", { name: "17 coins" })).toBeVisible();
+  await expect(page.locator(".lobby-account").getByRole("img", { name: "22 coins" })).toBeVisible();
   await page.getByRole("link", { name: "Leaderboard", exact: true }).click();
-  const player = page.getByRole("row", { name: /test.agent/ });
-  await expect(player.getByRole("img", { name: "-3 coins" })).toBeVisible();
-  await expect(page.locator(".podium").getByRole("img", { name: "-3 coins" })).toBeVisible();
+  await expect(ownRank.getByRole("heading", { name: "You're 2nd of 2" })).toBeVisible();
+  await expect(ownRank).toContainText("Solve your next puzzle to rank up.");
+  await expect(page.getByRole("row", { name: /test.agent YOU/ })).toHaveClass(/your-row/);
+  await expect(page.locator(".rankings .coin-amount")).toHaveCount(0);
+  await expect(page.getByRole("columnheader")).toHaveCount(3);
   await noOverflow(page);
+});
+
+test("leaderboard shows a retry state when its refresh fails", async ({ page }) => {
+  const game = await mockGame(page, { coding: true });
+  await login(page);
+  await page.goto("/#/missions/1");
+  await expect(page.getByRole("button", { name: "Buy hint 1 for 3 coins" })).toBeVisible();
+  game.failRankings();
+  await page.getByRole("button", { name: "Buy hint 1 for 3 coins" }).click();
+  await expect(page.getByRole("alert")).toContainText("Rankings unavailable");
+  await page.getByRole("link", { name: "Leaderboard", exact: true }).click();
+  await expect(page.locator(".leaderboard-me[role=status]")).toContainText("Rankings are unavailable. Retry connection.");
+  await expect(page.getByRole("table")).toHaveCount(0);
+  game.restoreRankings();
+  await page.getByRole("button", { name: "Retry connection" }).click();
+  await expect(page.getByRole("region", { name: "Your ranking" })).toContainText("You're 1st of 1");
 });
 
 test("briefing and answer stay visible beside the optional Cyber guide", async ({ page }) => {
@@ -567,13 +606,14 @@ test("pages, puzzle feedback, completion, rankings and logout", async ({
   await expect(
     page.getByRole("heading", { name: "MISSION 2", exact: true }),
   ).toBeVisible();
+  await expect(page.locator(".lobby-account").getByRole("img", { name: "45 coins" })).toBeVisible();
   await page.getByRole("link", { name: "Leaderboard", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Leaderboard." }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("table").getByRole("img", { name: "25 coins" }),
-  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "Your ranking" })).toContainText("You're 1st of 1");
+  await expect(page.getByRole("table").getByRole("rowheader", { name: "test.agent YOU" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: /coins/i })).toHaveCount(0);
   await noOverflow(page);
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(

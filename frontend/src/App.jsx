@@ -15,7 +15,8 @@ export default function App() {
   const [route, setRoute] = useState(readRoute),
     [session, setSession] = useState(null),
     [missions, setMissions] = useState([]),
-    [leaders, setLeaders] = useState([]),
+    [leaderboard, setLeaderboard] = useState({ entries: [], me: null }),
+    [leaderboardError, setLeaderboardError] = useState(""),
     [progress, setProgress] = useState(null),
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true),
@@ -41,7 +42,8 @@ export default function App() {
     setSession(null);
     setProgress(null);
     setMissions([]);
-    setLeaders([]);
+    setLeaderboard({ entries: [], me: null });
+    setLeaderboardError("");
   }
   async function refresh(accessToken = token) {
     if (!accessToken) {
@@ -51,14 +53,22 @@ export default function App() {
     }
     const [list, scores, health, saved] = await Promise.all([
       api("/missions"),
-      api("/leaderboard", { token: accessToken }),
+      api("/leaderboard", { token: accessToken })
+        .then((scores) => {
+          setLeaderboardError("");
+          return scores;
+        })
+        .catch((err) => {
+          setLeaderboardError("Rankings are unavailable. Retry connection.");
+          throw err;
+        }),
       api("/health"),
       accessToken
         ? api("/me/progress", { token: accessToken })
         : Promise.resolve(null),
     ]);
     setMissions(list);
-    setLeaders(scores.entries);
+    setLeaderboard(scores);
     setOnline(health.status === "ok");
     setProgress(saved);
   }
@@ -185,7 +195,13 @@ export default function App() {
     page = <SecurityPage token={token} busy={busy} perform={perform} />;
   else if (route === "/leaderboard")
     page = (
-      <Leaderboard leaders={leaders} session={session} loading={loading} />
+      <Leaderboard
+        leaders={leaderboard.entries}
+        me={leaderboard.me}
+        session={session}
+        loading={loading}
+        error={leaderboardError}
+      />
     );
   else if (match)
     page = (

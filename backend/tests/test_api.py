@@ -61,28 +61,35 @@ def test_missing_mission_returns_404(client, auth_headers):
     assert response.json()["detail"] == "Mission not found"
 
 
-def test_leaderboard_uses_best_correct_attempt(client):
+def test_leaderboard_uses_best_correct_attempt(client, seeded_session):
+    from gameplay import best_points, coin_balance
+    from models import User
+
     response = client.get("/api/leaderboard")
     assert response.status_code == 200
     payload = response.json()
-    assert "puzzle_attempts" in payload["scoring"]
+    assert set(payload) == {"entries", "me"}
+    assert payload["me"] is None
     by_name = {entry["username"]: entry for entry in payload["entries"]}
 
-    # glitch solved four distinct puzzles: 100 + 80 + 100 + 150.
-    assert by_name["glitch.moth"]["score"] == 430
+    # Repeat solves count once, and private coin totals are absent.
+    assert all(set(entry) == {"rank", "username", "puzzles_solved"} for entry in payload["entries"])
     assert by_name["glitch.moth"]["puzzles_solved"] == 4
-    # pixel solved the four Setup and Perimeter puzzles: 100 + 80 + 100 + 90.
-    assert by_name["pixel.fox"]["score"] == 370
     assert by_name["pixel.fox"]["puzzles_solved"] == 4
-    # nova has two correct attempts on puzzle 1. The score counts that puzzle once.
-    assert by_name["nova.agent"]["score"] == 280
+    # Nova has two correct attempts on puzzle 1; it counts once.
     assert by_name["nova.agent"]["puzzles_solved"] == 3
-    assert by_name["nova.agent"]["net_coins"] == 37
-    assert by_name["pixel.fox"]["net_coins"] == 62
-    assert by_name["glitch.moth"]["net_coins"] == 65
-    assert by_name["cipher.owl"]["net_coins"] == 0
-    assert by_name["byte.lynx"]["score"] == 0
-    assert by_name["cipher.owl"]["score"] == 0
+    assert by_name["byte.lynx"]["puzzles_solved"] == 0
+    assert by_name["cipher.owl"]["puzzles_solved"] == 0
+    for username, expected_points, expected_net in (
+        ("glitch.moth", 430, 65),
+        ("pixel.fox", 370, 62),
+        ("nova.agent", 280, 37),
+        ("byte.lynx", 0, 0),
+        ("cipher.owl", 0, 0),
+    ):
+        user = seeded_session.query(User).filter_by(username=username).one()
+        assert sum(best_points(seeded_session, user.id).values()) == expected_points
+        assert coin_balance(seeded_session, user.id) - 20 == expected_net
     assert [entry["username"] for entry in payload["entries"]] == [
         "glitch.moth",
         "pixel.fox",

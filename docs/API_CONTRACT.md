@@ -64,10 +64,9 @@ PuzzlePublic = {
   instructions: string, points: integer, puzzle_order: integer
 }
 MissionDetail = MissionSummary + { puzzles: PuzzlePublic[] }
-LeaderboardEntry = {
-  rank: integer, username: string, score: integer, puzzles_solved: integer, net_coins: integer
-}
-Leaderboard = { scoring: string, entries: LeaderboardEntry[] }
+LeaderboardEntry = { rank: integer, username: string, puzzles_solved: integer }
+LeaderboardMe = { rank: integer, total_players: integer, rank_up_message: string }
+Leaderboard = { entries: LeaderboardEntry[], me: LeaderboardMe | null }
 ProgressItem = {
   mission_id: integer, title: string, mission_order: integer,
   status: "locked" | "available" | "in_progress" | "completed",
@@ -85,11 +84,11 @@ PlayerProgress = {
 | Health | `{"status":"ok","database":"connected"}` | 503: `{"detail":"Database unavailable"}` |
 | Missions | `MissionSummary[]` | Ordered by `mission_order`; empty list allowed |
 | Mission detail | `MissionDetail` | Puzzles ordered by `puzzle_order`; 404: `{"detail":"Mission not found"}` |
-| Leaderboard | `Leaderboard` | Up to 100 entries. Lifetime puzzle and mission coins descending, then puzzles solved descending, then username ascending. Ranks start at 1. |
+| Leaderboard | `Leaderboard` | Up to 100 public entries; the bearer-authenticated player's `me` rank covers all players. Internal order is net coins descending, then puzzles solved descending, then username ascending. Ranks start at 1. |
 | My progress | `PlayerProgress` | Ordered by mission order; 401 for missing/invalid bearer session |
 
-Scores sum each player's best correct points per puzzle. Repeated correct
-attempts do not add score. Protected routes require a bearer session; HTTP Basic
+Player progress scores sum each player's best correct points per puzzle. Repeated
+correct attempts do not add score. Protected routes require a bearer session; HTTP Basic
 is no longer accepted. CORS permits GET/POST/OPTIONS from the two local
 port-5173 origins. Progress timestamps use UTC with a `Z` suffix.
 
@@ -227,13 +226,13 @@ without internal traces. Authentication failures use `WWW-Authenticate: Bearer`.
 
 | Screen/action | Calls |
 | --- | --- |
-| Landing page | GET health + GET missions + GET leaderboard; show connection errors |
+| Landing page | GET health; show connection errors |
 | Register | POST register, then show login |
 | Login | POST login, then GET me/progress |
 | Dashboard | GET missions + GET me/progress |
 | Open/start/resume mission | POST mission/start, then GET mission detail |
 | Submit puzzle | POST puzzle/code for Mission 1 or puzzle/attempts for later missions, then refresh me/progress |
-| Leaderboard | GET leaderboard; refresh after scoring or buying a hint |
+| Leaderboard | GET leaderboard with bearer; refresh after solving or buying a hint; show loading and errors |
 | Logout | POST logout, clear token and private UI state |
 
 Disable duplicate submission buttons while a request is pending. On a network
@@ -285,8 +284,15 @@ response returns the wallet and each accessible puzzle's `coin_reward`,
 price within a puzzle and the price at the same tier in later puzzles increase.
 Purchase numbers start at 1. Retrying a purchase returns the previously
 unlocked hint at no additional cost. Previously recorded purchase prices apply.
-The leaderboard ranks by `net_coins`: puzzle rewards plus completed-mission
-bonuses minus the prices recorded for purchased hints. The 20 starting coins
-are excluded, so `net_coins` equals the player's wallet minus 20 and may be
-zero or negative. Ties break by puzzles solved (descending), then username.
-The legacy `score` field remains puzzle points and does not determine rank.
+The server ranks by net coins: puzzle rewards plus completed-mission bonuses
+minus the prices recorded for purchased hints, excluding the 20 starting
+coins. Net coins may be zero or negative. Ties break by puzzles solved
+(descending), then username. Neither net coins nor puzzle points appear in
+leaderboard entries. The signed-in player's `me` is derived only from the
+bearer session, including when their rank is outside the top 100. In local
+development a request without a bearer gets public entries and `me: null`;
+production requires authentication. Rank guidance uses the next player above
+and the next accessible unsolved puzzle. A solve is recommended only when that
+puzzle's reward alone guarantees passing the next player. Players with no
+solves receive an invitation to solve; a solved #1 receives a stay-on-top
+message.

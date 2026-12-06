@@ -216,6 +216,8 @@ for (const username of ["demo.reader", "demo.player"]) {
       }
     }
     await page.getByRole("link", { name: "View leaderboard" }).click();
+    await expect(page.getByRole("region", { name: "Your ranking" })).toContainText("You're 1st of 1");
+    await expect(page.getByRole("columnheader", { name: /coins/i })).toHaveCount(0);
     await expect(
       page.getByRole("rowheader", { name: `${username} YOU`, exact: true }),
     ).toBeVisible();
