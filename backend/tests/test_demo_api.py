@@ -3,6 +3,7 @@
 import pytest
 from sqlalchemy.orm import Session
 
+from learning import run_cases
 from models import Puzzle
 from security import hash_solution
 from seed import DEMO_PUZZLES
@@ -28,29 +29,60 @@ def test_demo_catalog_and_full_puzzle_progression(demo_client):
         detail = client.get(f"/api/missions/{mission_id}", headers=headers).json()
         for puzzle in detail["puzzles"]:
             puzzle_id = puzzle["id"]
+            assert "solution" not in puzzle
             coding = puzzle_id in SOLUTIONS
+            assert bool(puzzle.get("lesson")) == coding
             answer = next(item["answer"] for item in DEMO_PUZZLES if item["id"] == puzzle_id)
+            if not coding:
+                briefing = " ".join(puzzle[field] for field in ("title", "description", "instructions"))
+                assert answer.casefold() not in briefing.casefold()
             correct = None if coding else answer
-            for rejected in ('"ordinary wrong"' if coding else "ordinary wrong", "雪 🦆 [!?]"):
+            wrong_answers = ('"ordinary wrong"',) if coding else ("ordinary wrong", "雪 🦆 [!?]")
+            for rejected in wrong_answers:
                 response = submit_puzzle(client, headers, puzzle_id, rejected)
                 assert response.status_code == 200
                 assert not result(response)["is_correct"]
             assert submit_puzzle(client, headers, puzzle_id, "x" * 4097).status_code == 422
-            assert client.get("/api/me/progress", headers=headers).json()["score"] == expected_score
+            progress = client.get("/api/me/progress", headers=headers).json()
+            assert progress["score"] == expected_score
+            assert progress["missions"][mission_id - 1]["puzzles"][puzzle["puzzle_order"] - 1]["solution"] is None
 
             if coding:
                 code_url = f"/api/puzzles/{puzzle_id}/code"
-                assert client.post(code_url, headers=headers, json={
-                    "action": "save", "code": SOLUTIONS[puzzle_id],
-                }).json() == {"saved": True}
+                bypass = client.post(f"/api/puzzles/{puzzle_id}/attempts", headers=headers,
+                                     json={"answer": answer})
+                assert bypass.status_code == 422
+                blocked = client.post(code_url, headers=headers,
+                                      json={"action": "run", "code": "unapproved(source)"})
+                assert blocked.json()["status"] == "blocked"
+                if puzzle_id == 6:
+                    assert client.post(code_url, headers=headers, json={
+                        "action": "save", "code": SOLUTIONS[puzzle_id],
+                    }).json() == {"saved": True}
                 assert client.post(code_url, headers=headers, json={
                     "action": "run", "code": SOLUTIONS[puzzle_id],
                 }).json()["passed"]
+                if puzzle_id == 8:
+                    partial = 'role == "auditor" and export_bit'
+                    assert client.post(code_url, headers=headers, json={
+                        "action": "run", "code": partial,
+                    }).json()["passed"]
+                    report = client.post(code_url, headers=headers, json={
+                        "action": "submit", "code": partial,
+                    }).json()
+                    assert not report["passed"] and report["attempt"]["points_awarded"] == 0
+                    assert len(report["cases"]) == 3
                 assert client.get("/api/me/progress", headers=headers).json()["score"] == expected_score
 
             expected_score += puzzle["points"]
             solved = result(submit_puzzle(client, headers, puzzle_id, correct))
             assert solved["is_correct"] and solved["total_score"] == expected_score
+            review = solved["mission"]["puzzles"][puzzle["puzzle_order"] - 1]["solution"]
+            assert review["explanation"]
+            if coding:
+                assert run_cases((mission_id, puzzle["puzzle_order"]), review["answer"], final=True)["passed"]
+            else:
+                assert review["answer"] == answer
             repeat = result(submit_puzzle(client, headers, puzzle_id, correct))
             assert repeat["already_solved"] and repeat["points_awarded"] == 0
 

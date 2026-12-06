@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from gameplay import token_digest
-from models import AuthSession, Mission, PuzzleAttempt, UserProgress, utc_now
+from models import AuthSession, Mission, Puzzle, PuzzleAttempt, UserProgress, utc_now
 from seed import DEMO_PUZZLES, seed
 
 
@@ -20,7 +20,13 @@ def new_agent(client, name="fresh.agent"):
     return {"Authorization": "Bearer " + response.json()["access_token"]}
 
 
-SOLUTIONS = {1: "decode64(encoded)", 2: "lower(sender_domain) == lower(trusted_domain)"}
+SOLUTIONS = {
+    1: "decode64(encoded)",
+    2: "lower(sender_domain) == lower(trusted_domain) and lower(reply_domain) == lower(trusted_domain)",
+    6: "lower(prefix8(digest)) == lower(expected_prefix)",
+    8: 'role == "auditor" and read_bit and export_bit',
+    10: 'first == "isolate" and second == "preserve" and third == "report" and ticket_logged',
+}
 
 
 def submit_puzzle(client, headers, puzzle_id, answer):
@@ -134,9 +140,13 @@ def test_catalog_upgrade_preserves_final_heist(client, seeded_session, final_sta
     before = progress()
     assert before["missions"][4]["status"] == final_status
     before_ranking = ranking()
+    legacy_puzzle = seeded_session.get(Puzzle, 9)
+    legacy_puzzle.instructions = "Original vault instructions."
+    seeded_session.commit()
     counts = [seeded_session.query(model).count() for model in (Mission, UserProgress, PuzzleAttempt)]
     for _ in range(2):
         seed(seeded_session, demo=False)
+        assert seeded_session.get(Puzzle, 9).instructions == DEMO_PUZZLES[8]["instructions"]
         after = progress()
         assert [m["status"] for m in after["missions"][2:4]] == ["available", "locked"]
         assert after["missions"][4] == before["missions"][4]
@@ -277,7 +287,7 @@ def test_coding_lesson_feedback_drafts_and_replay(client):
     assert client.get("/api/me/progress", headers=other).json()["missions"][0]["puzzles"][0]["draft"] is None
     assert code("submit", SOLUTIONS[1]).json()["attempt"]["is_correct"]
     assert code("run", starter).json()["cases"][0]["passed"]
-    partial = "lower(sender_domain) == trusted_domain"
+    partial = "lower(sender_domain) == trusted_domain and lower(reply_domain) == trusted_domain"
     assert code("run", partial, puzzle_id=2).json()["passed"]
     final = code("submit", partial, puzzle_id=2).json()
     assert "additional test failed" in final["error"]

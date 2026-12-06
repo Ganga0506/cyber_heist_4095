@@ -41,7 +41,7 @@ request/response schemas.
 | POST | `/api/auth/mfa/disable` | Configured | Bearer, password and code | Remove authenticator enrollment |
 | POST | `/api/missions/{mission_id}/start` | Current | Bearer | Start/resume mission |
 | POST | `/api/puzzles/{puzzle_id}/attempts` | Current | Bearer | Submit text answer for missions 2 and 5 |
-| POST | `/api/puzzles/{puzzle_id}/code` | Current | Bearer | Save, run, or submit a Mission 1 expression |
+| POST | `/api/puzzles/{puzzle_id}/code` | Current | Bearer | Save, run, or submit coding-puzzle source |
 | POST | `/api/puzzles/{puzzle_id}/hints/{number}` | Current | Bearer | Buy a numbered coding hint and return it with the updated balance |
 
 Also current: `GET /` returns API name and health/docs links; `/docs` serves the
@@ -141,7 +141,7 @@ New players follow **mission orders 1 -> 2 -> 3 -> 4 -> 5**. They start with
 Mission 1 available and unlock each next mission by solving every puzzle in
 the current mission. Existing players with Mission 5 available, in progress, or
 completed keep that access and any completion credit. Progress is reconciled
-on login and progress reads. Missions 3 and 4 use the ordinary answer endpoint.
+on login and progress reads. Puzzle details indicate whether a puzzle uses the coding endpoint.
 
 Mission summaries remain public. Mission detail requires bearer auth and
 returns 403 for locked missions. A player's progress is always derived
@@ -168,7 +168,7 @@ anything. Return 401 for invalid authentication, 403 for locked/non-MVP missions
 
 ### Submit answer
 
-`POST /api/puzzles/{puzzle_id}/attempts` accepts only the following body. Mission 1 uses the coding endpoint below.
+`POST /api/puzzles/{puzzle_id}/attempts` accepts only the following body. Puzzles with a lesson use the coding endpoint below.
 
 ```json
 {"answer":"the player's answer"}
@@ -231,7 +231,7 @@ without internal traces. Authentication failures use `WWW-Authenticate: Bearer`.
 | Login | POST login, then GET me/progress |
 | Dashboard | GET missions + GET me/progress |
 | Open/start/resume mission | POST mission/start, then GET mission detail |
-| Submit puzzle | POST puzzle/code for Mission 1 or puzzle/attempts for later missions, then refresh me/progress |
+| Submit puzzle | POST puzzle/code for a puzzle with a lesson or puzzle/attempts for a text puzzle, then refresh me/progress |
 | Leaderboard | GET leaderboard with bearer; refresh after solving or buying a hint; show loading and errors |
 | Logout | POST logout, clear token and private UI state |
 
@@ -247,26 +247,29 @@ in sync when changing a route. Keep optional features
 (hints, timers, terminal, attempt-history APIs) outside this MVP contract until
 their behavior is agreed.
 
-## Mission 1 coding lessons
+## Coding lessons
 
-Mission details include a `lesson` object for each Mission 1 puzzle with its title,
+Mission details include a `lesson` object for both Mission 1 puzzles and the second puzzle in Missions 3 through 5 with its title,
 concept, objective, explanation, starter expression, hint count, and recap.
 Authenticated puzzle progress includes a nullable `draft` and
 `purchased_hints` for the signed-in player.
+For solved catalog puzzles, the same progress response includes a `solution`
+with a reference answer or example code and an explanation. Public mission
+details omit the solution.
 
 Send `{"action":"save|run|submit","code":"..."}` to the coding endpoint with one
 action from the list and up to 512 characters of source. Start the mission first
-and solve earlier lessons in order. All three actions save the draft. Save returns
+and solve earlier puzzles in the mission. All three actions save the draft. Save returns
 `{"saved":true}`. Run returns `passed`, `status`, `error`, and public test cases
-with inputs, expected output, and actual output or an error. Invalid syntax
+with inputs, expected output, actual output or an error, and a `debug` array when the case printed text. Invalid syntax
 and disallowed constructs have distinct statuses and visibly skip each test.
 Submit also checks additional
 cases on the server and returns the usual scoring result under `attempt`. Running
 tests after completion allows practice without affecting score.
 
-The interpreter accepts a small Python expression subset with lesson inputs,
-text and Boolean literals, equality, and the predefined `decode64` and `lower`
-functions. It evaluates the permitted syntax with fixed limits on source length
+The interpreter accepts local assignments, standalone `print(value)` calls, and a final expression or `return` value. Existing single expressions also work. Printing alone produces a debug log and no gradeable result. Printed values from private cases stay on the server. Expressions support lesson inputs,
+text and Boolean literals, equality, Boolean `and`, and the predefined text
+functions allowed by the lesson (`decode64`, `lower`, or `prefix8`). It evaluates the permitted syntax with fixed limits on source length
 and expression size, without executing arbitrary Python.
 
 Requests are also limited to 1,024 UTF-8 source bytes. Excess console traffic

@@ -243,7 +243,7 @@ async function login(page) {
   await page.getByLabel("Password", { exact: true }).fill("password-12345");
   await page.getByRole("button", { name: "Enter the operation" }).click();
   await expect(
-    page.getByRole("heading", { name: "Mission control." }),
+    page.getByRole("heading", { name: "World map" }),
   ).toBeVisible();
 }
 async function noOverflow(page) {
@@ -268,7 +268,7 @@ test("browser completes Google handoff and password recovery", async ({
   });
   await page.goto("/#/google");
   await expect(
-    page.getByRole("heading", { name: "Mission control." }),
+    page.getByRole("heading", { name: "World map" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(
@@ -354,7 +354,7 @@ test("coding lessons guide, save, unlock and reset", async ({ page }) => {
   await mockGame(page, { coding: true });
   await login(page);
   await page.goto("/#/missions/1");
-  const editor = page.getByLabel("Python expression");
+  const editor = page.getByLabel("Python code");
   await expect(editor).toBeVisible();
   const guideToggle = page.locator(".puzzle-guide summary");
   await guideToggle.click();
@@ -379,7 +379,7 @@ test("coding lessons guide, save, unlock and reset", async ({ page }) => {
   await expect(
     page.getByText("Review the test results and try again."),
   ).toBeVisible();
-  const report = page.locator(".code-lesson pre");
+  const report = page.locator(".test-case dd:last-child pre");
   await expect(report).toContainText("<em>fixture output</em>");
   await expect(report.locator("em")).toHaveCount(0);
   await editor.fill("import os");
@@ -411,17 +411,17 @@ test("coding lessons guide, save, unlock and reset", async ({ page }) => {
   await editor.fill("decode64(encoded)");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
-  await page.getByRole("link", { name: "Back to mission control" }).click();
-  await page.getByRole("link", { name: "Resume operation" }).click();
+  await page.getByRole("link", { name: "World map" }).click();
+  await page.getByRole("link", { name: "Resume mission" }).click();
   await expect(editor).toHaveValue("decode64(encoded)");
   await expect(page.getByText("Pass the input variable.")).toBeVisible();
   await page.getByRole("button", { name: "Submit code" }).click();
-  await expect(page.getByText("1 of 2 lessons complete")).toBeVisible();
+  await expect(page.getByText("1 of 2 puzzles complete")).toBeVisible();
   await page.getByRole("button", { name: "Reset to starter expression" }).click();
   await expect(editor).toHaveValue('decode64("SEVMTE8=")');
   await page.getByRole("button", { name: "Next puzzle" }).click();
   await guideToggle.click();
-  await expect(page.getByRole("heading", { name: "Domain names", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "From and Reply-To", exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Buy hint 1 for 4 coins" }),
   ).toBeEnabled();
@@ -491,7 +491,7 @@ test("briefing and answer stay visible beside the optional Cyber guide", async (
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 850 });
     await page.goto("/#/missions/1");
-    const editor = page.getByLabel("Python expression");
+    const editor = page.getByLabel("Python code");
     const guide = page.locator(".puzzle-guide summary");
     await expect(page.getByRole("region", { name: "Puzzle briefing" })).toBeVisible();
     await expect(editor).toBeVisible();
@@ -557,7 +557,7 @@ for (const coding of [false, true]) {
       await noOverflow(page);
     }
     if (coding) {
-      await page.getByLabel("Python expression").fill("decode64(encoded)");
+      await page.getByLabel("Python code").fill("decode64(encoded)");
     } else {
       await page.getByLabel("Submit your answer").fill("ACCESS");
     }
@@ -578,7 +578,7 @@ test("pages, puzzle feedback, completion, rankings and logout", async ({
     path: `test-results/dashboard-${page.viewportSize().width}.png`,
     fullPage: true,
   });
-  await page.getByRole("link", { name: "Continue operation" }).click();
+  await page.getByRole("link", { name: /Enter mission|Resume mission/ }).click();
   await expect(
     page.getByRole("heading", { name: "Puzzle 1", exact: true }),
   ).toBeVisible();
@@ -592,7 +592,7 @@ test("pages, puzzle feedback, completion, rankings and logout", async ({
   await page.getByLabel("Submit your answer").fill("ACCESS");
   await page.getByRole("button", { name: "Submit answer" }).click();
   await expect(
-    page.getByText(/Puzzle solved\. You can check another answer/),
+    page.getByText("Puzzle solved.", { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Next puzzle" }).click();
   await page.getByLabel("Submit your answer").fill("ACCESS");
@@ -646,7 +646,7 @@ test("registration, locked route, browser back and expired session", async ({
   await page.getByRole("link", { name: "Replay prologue" }).click();
   await page.getByRole("link", { name: "Skip intro" }).click();
   await expect(
-    page.getByRole("heading", { name: "Mission control." }),
+    page.getByRole("heading", { name: "World map" }),
   ).toBeVisible();
   await page.goto("/#/missions/3");
   await expect(
@@ -654,10 +654,10 @@ test("registration, locked route, browser back and expired session", async ({
   ).toBeVisible();
   await page.goBack();
   await expect(
-    page.getByRole("heading", { name: "Mission control." }),
+    page.getByRole("heading", { name: "World map" }),
   ).toBeVisible();
   game.expire();
-  await page.getByRole("link", { name: "Continue operation" }).click();
+  await page.getByRole("link", { name: /Enter mission|Resume mission/ }).click();
   await expect(
     page.getByRole("heading", { name: "Welcome back, agent" }),
   ).toBeVisible();

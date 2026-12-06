@@ -14,7 +14,6 @@ export function Leaderboard({ leaders, me, session, loading, error }) {
           <h1>Leaderboard<span className="accent">.</span></h1>
           <p>Solve puzzles to climb the rankings.</p>
         </div>
-        <span className="badge">GLOBAL RANKINGS</span>
       </div>
       {error ? (
         <section className="panel leaderboard-me" role="status">{error}</section>
@@ -24,7 +23,7 @@ export function Leaderboard({ leaders, me, session, loading, error }) {
         <>
           {me && (
             <section className="panel leaderboard-me" aria-label="Your ranking">
-              <p className="eyebrow">YOUR POSITION</p>
+              <p className="eyebrow">Your position · Net coins ranking</p>
               <h2>You're {ordinal(me.rank)} of {me.total_players}</h2>
               <p>{me.rank_up_message}</p>
             </section>

@@ -147,7 +147,7 @@ See [the console security runbook](docs/CONSOLE_SECURITY.md).
 
 - [x] Recheck the interpreter's allowed syntax, names, functions, data types, and input/output boundaries. Verify that only fictional lesson inputs reach the interpreter and that it exposes no host files, network, process controls, secrets, or player records.
 - [x] Test rejection and recovery with inert boundary cases such as unsupported syntax, malformed Unicode, nested expressions, oversized input, and markup-like text. Check that rejected work leaves scoring and other accounts' data intact and that the next valid submission succeeds.
-- [x] Verify that SQL-like statements, JavaScript-like statements, and multiple expressions are rejected by the lesson console, then submit a valid expression and check that it still passes.
+- [x] Verify that SQL-like statements, JavaScript-like statements, and multiple bare result expressions are rejected by the lesson console, then submit a valid expression and check that it still passes.
 - [x] Verify request, runtime, output, rate, and concurrency limits locally, including a 24-student admission burst. Check draft ownership, repeat submissions, and cleanup after failed or interrupted evaluation. Verify that execution can be disabled and restored locally.
 - [ ] Verify classroom load, edge quotas, and alerts on the actual demo deployment. Drill disabling and restoring execution with worker restarts, assign an operator, and record any unresolved release blockers before enabling the console for students.
 
@@ -186,6 +186,20 @@ See [the console security runbook](docs/CONSOLE_SECURITY.md).
 - [ ] Deploy to private HTTPS staging first. Serve only the built frontend, keep the API and database private, confirm the proxy trust chain and limits, and enable only the identity features tested with approved provider credentials.
 - [ ] Verify Caddy TLS and security headers, real Google sign-in and recovery mail if enabled, MFA if enabled, log redaction, backup restore, retention, alert delivery, and the console shutdown and restart drill. Assign a demo operator.
 - [ ] Add versioned database migrations and rehearse them on a restored copy before the first schema upgrade. Start this deployment with a fresh production database.
+
+## 12. Campaign challenge and console update
+
+- [x] Make Missions 1 and 2 more challenging with defensive phishing analysis and correlated API routing evidence.
+- [x] Add a text puzzle and a coding challenge to each of Missions 3 through 5, including binary permission flags.
+- [x] Teach a named concept in every mission and update guides and existing hints to match.
+- [x] Refresh existing catalogs while preserving progress, scores, and drafts.
+- [x] Review parameter binding, evaluator limits and isolation, draft ownership, and scoring for the expanded console.
+- [x] Verify the refreshed campaign and its console controls through the API and browser journeys. Local verification passed 95 backend tests, 30 desktop and mobile browser tests, and the production frontend build.
+- [x] Remove ready-to-submit answers from mission briefings. Require players to derive answers from evidence and verify that the public puzzle text omits the accepted strings.
+
+The deployment checks for edge quotas, alerts, and the live console shutdown drill remain tracked in Sections 7, 10, and 11.
+
+- [x] Support bounded multiline code and per-test print output in the lesson console. Verify public debug output, private-case isolation, and grading.
 
 ## Later
 

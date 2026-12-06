@@ -10,7 +10,7 @@ from fastapi import HTTPException
 import console_guard
 import gameplay
 import learning
-from console_expression import ConsoleRejected, ConsoleTimeout, evaluate, parse_expression
+from console_expression import ConsoleRejected, ConsoleTimeout, parse_program, run_program
 from console_guard import ConsoleGate
 from tests.test_gameplay import new_agent
 
@@ -30,7 +30,8 @@ def send_code(client, headers, action, code):
 
 @pytest.mark.parametrize("code", [
     "encoded.upper()", "unknown(encoded)", "lower(encoded)", "decode64(\u212fncoded)",
-    "import os\nprint('fixture')", "print('fixture')",
+    "import os\nprint('fixture')", "print('fixture')\nunknown(encoded)",
+    'encoded = "fixture"\nencoded', 'decode64 = "fixture"\ndecode64',
     "[encoded]", "encoded + encoded", "decode64(" * 13 + "encoded" + ")" * 13,
     r'"\ud800"',
 ])
@@ -64,7 +65,7 @@ def test_rejected_source_never_reaches_evaluator(client, monkeypatch, code, http
     def unexpected_evaluation(*_args, **_kwargs):
         pytest.fail("Rejected source reached the evaluator")
 
-    monkeypatch.setattr(learning, "evaluate", unexpected_evaluation)
+    monkeypatch.setattr(learning, "run_program", unexpected_evaluation)
     response = send_code(client, headers, "run", code)
     assert response.status_code == http_status
     if http_status == 200:
@@ -140,18 +141,40 @@ def test_account_quota_concurrency_and_interrupted_cleanup(monkeypatch):
         pass
 
 
+def test_multiline_debug_output_and_scoring(client):
+    headers = start_lesson(client)
+    debug_only = send_code(client, headers, "submit", 'print("<em>Hello</em>")').json()
+    assert debug_only["attempt"]["points_awarded"] == 0
+    assert all(case["debug"] == ["<em>Hello</em>"] and "final expression" in case["error"]
+               for case in debug_only["cases"])
+
+    code = 'decoded = decode64(encoded)\nprint(decoded)\nreturn decoded'
+    report = send_code(client, headers, "run", code).json()
+    assert report["passed"]
+    assert [case["debug"] for case in report["cases"]] == [["HELLO"], ["NOTE"], ["<note>"]]
+    assert client.get("/api/me/progress", headers=headers).json()["score"] == 0
+    submitted = send_code(client, headers, "submit", code).json()
+    assert submitted["attempt"]["is_correct"]
+    assert submitted["cases"] == report["cases"]
+
+
 def test_evaluator_checks_deadline_tree_size_and_expanding_output():
     params = ({"sender_domain"}, {"lower"})
     with pytest.raises(ConsoleTimeout):
-        parse_expression("sender_domain", *params, monotonic() - 1)
+        parse_program("sender_domain", *params, monotonic() - 1)
     tree = "True"
     for _ in range(5):
         tree = f"({tree} == {tree})"
     with pytest.raises(ConsoleRejected, match="Simplify"):
-        parse_expression(tree, *params, monotonic() + 1)
-    expression = parse_expression('lower("' + "\u0130" * 200 + '")', *params, monotonic() + 1)
+        parse_program(tree, *params, monotonic() + 1)
+    program = parse_program('lower("' + "\u0130" * 200 + '")', *params, monotonic() + 1)
     with pytest.raises(ConsoleRejected, match="512-byte"):
-        evaluate(expression, {}, monotonic() + 1)
+        run_program(program, {}, monotonic() + 1, [])
+    program = parse_program("print(sender_domain)\nprint(sender_domain)\nTrue", *params, monotonic() + 1)
+    debug = []
+    with pytest.raises(ValueError, match="Debug output exceeds"):
+        run_program(program, {"sender_domain": "x" * 512}, monotonic() + 1, debug)
+    assert len(debug) == 1
 
 
 def test_policy_threshold_logs_a_single_aggregate_event(caplog):
