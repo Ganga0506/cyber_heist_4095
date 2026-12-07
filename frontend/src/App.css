@@ -2178,7 +2178,6 @@ html { scroll-padding-bottom: 86px; }
 .relay-note .relay-mark { width: 34px; height: 34px; }
 .relay-reaction { color: var(--accent); font-style: italic; margin: 10px 0 0; }
 .victory-story { max-width: 640px; margin: 0 auto 16px; color: var(--text); }
-.victory-story-final { color: var(--gold); font-weight: 700; }
 @media (max-width: 480px) {
   .relay-intro { padding: 14px; gap: 10px; }
   .relay-intro .relay-mark { width: 36px; height: 36px; }

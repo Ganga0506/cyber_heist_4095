@@ -6,6 +6,8 @@ import { api } from "../api";
 import { CodeLesson } from "../components/CodeLesson";
 import { PuzzleActions } from "../components/PuzzleActions";
 import { missionActions, missionPrerequisite } from "../campaign";
+import { missionStory } from "../story";
+import { RelayMark } from "../components/RelayMark";
 
 export function MissionPage({
   id,
@@ -122,6 +124,7 @@ export function MissionPage({
     : null;
   const nextId = unlockedId ?? next?.mission_id;
   const nextTitle = missions.find((item) => item.id === nextId)?.title ?? next?.title;
+  const story = missionStory[id];
   function recordCompletion(attempt) {
     if (attempt.mission.status === "completed" && !attempt.already_solved)
       setCompletion({ missionId: id, unlockedIds: attempt.unlocked_mission_ids });
@@ -182,6 +185,16 @@ export function MissionPage({
           {complete ? "Completed" : "In progress"}
         </span>
       </div>
+      {story && (
+        <section className="relay-intro" aria-label="Relay's mission intro">
+          <RelayMark />
+          <div>
+            <p className="eyebrow">RELAY / {story.location}</p>
+            <h2>{story.location}</h2>
+            {story.intro.map((line) => <p key={line}>{line}</p>)}
+          </div>
+        </section>
+      )}
       {complete && (
         <section className="victory-screen" aria-labelledby="victory-title">
           <div className="victory-crest" aria-hidden="true">
@@ -199,6 +212,7 @@ export function MissionPage({
                   ? `Congratulations! Continue to ${nextTitle}.`
                   : "Congratulations! Mission complete."}
           </p>
+          {story && <p className="victory-story">{story.completion}</p>}
           <div className="victory-rewards">
             <span>{mission.puzzles.length} puzzles cleared</span>
             {progress?.mission_coin_reward > 0 && (
@@ -289,7 +303,7 @@ export function MissionPage({
               )}
             </div>
             <h2>{puzzle.lesson?.title ?? puzzle.title}</h2>
-            <PuzzleWorkspace missionId={id} puzzle={puzzle} solution={puzzleProgress?.solution}>
+            <PuzzleWorkspace missionId={id} puzzle={puzzle} solution={puzzleProgress?.solution} solved={solved}>
               {puzzle.lesson ? (
                 <CodeLesson
                   puzzle={puzzle}
