@@ -12,7 +12,7 @@ export function Layout({
 }) {
   return (
     <div
-      className={`app-shell lobby-shell ${session ? "signed-in" : "public-shell"}`}
+      className={`app-shell lobby-shell ${session ? "signed-in" : "public-shell"}${route === "/intro" ? " story-route" : ""}`}
     >
       <a
         className="skip-link"

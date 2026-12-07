@@ -1907,6 +1907,15 @@ html { scroll-padding-bottom: 86px; }
   background: #4a5366; border-color: var(--accent); color: #fff;
 }
 .game-dock a span { color: #ffdd56; font-size: 1.35em; line-height: 1; }
+.story-route.signed-in { padding-bottom: 0; }
+.story-route main { padding-bottom: 100px; }
+.story-route .game-dock {
+  position: relative;
+  bottom: auto;
+  left: auto;
+  transform: none;
+  margin: 0 auto 18px;
+}
 .campaign-strip { margin: clamp(24px, 4vw, 44px) 0 25px; }
 .campaign-heading {
   display: flex;
@@ -2053,7 +2062,7 @@ html { scroll-padding-bottom: 86px; }
   background: var(--surface-deep);
   box-shadow: 0 7px var(--surface);
 }
-.story-backdrop, .story-grid, .story-skyline, .story-scanner {
+.story-backdrop, .story-grid, .story-scanner, .story-city-map {
   position: absolute;
   z-index: 0;
   pointer-events: none;
@@ -2081,17 +2090,74 @@ html { scroll-padding-bottom: 86px; }
   transform: translate3d(calc(-50% + var(--spot-dx)), calc(-50% + var(--spot-dy)), 0);
   will-change: transform;
 }
-.story-skyline {
-  inset: auto -2% -2%;
-  width: 104%;
-  height: 58%;
+.story-city-map {
+  z-index: 1;
+  top: 50%;
+  right: 2%;
+  width: min(42%, 500px);
+  height: auto;
+  overflow: visible;
+  transform: translate3d(calc(var(--shift-x) * 0.35), calc(-50% + var(--shift-y) * 0.35), 0);
+  color: var(--accent);
+  font-family: var(--font-mono);
+}
+.story-map-heading, .story-map-readout, .story-map-decode, .story-city-node text {
+  fill: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+.story-map-heading { opacity: 0.45; }
+.story-city-streets, .story-city-links, .story-city-open-route,
+.story-trace-baseline, .story-trace-flat, .story-trace-spike {
   fill: none;
   stroke: var(--accent);
-  stroke-width: 2;
-  opacity: 0.2;
-  transform: translate(var(--shift-x), var(--shift-y));
+  stroke-width: 1.2;
 }
-.story-skyline .dead-signals { stroke: var(--gold); stroke-width: 2; }
+.story-city-streets { stroke-opacity: 0.25; }
+.story-city-links { stroke-opacity: 0.36; }
+.story-city-node {
+  --node-base: 0.28;
+  opacity: clamp(0.26, calc(var(--node-base) + var(--near, 0)), 0.9);
+  transition: opacity 250ms ease;
+}
+.story-node-halo { fill: var(--accent); opacity: 0.14; }
+.story-node-ring { fill: var(--surface-deep); stroke: var(--accent); stroke-width: 1.5; }
+.story-node-core { fill: var(--accent); }
+.story-intro[data-scene="1"] .story-city-node-1,
+.story-intro[data-scene="2"] .story-city-node-1 { --node-base: 0.75; }
+.story-intro[data-scene="2"] .story-city-node-2 { --node-base: 0.55; }
+.story-city-ping {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.story-intro[data-scene="1"] .story-city-ping { animation: story-map-ping 2s ease-out infinite; }
+.story-city-open-route {
+  stroke-width: 2;
+  stroke-opacity: 0;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 600ms ease, stroke-opacity 250ms ease;
+}
+.story-intro[data-scene="2"] .story-city-open-route { stroke-opacity: 0.8; stroke-dashoffset: 0; }
+.story-map-readout, .story-map-decode { opacity: 0; transition: opacity 250ms ease; }
+.story-map-readout text { fill: var(--gold); }
+.story-intro[data-scene="0"] .story-map-readout-0,
+.story-intro[data-scene="1"] .story-map-readout-1,
+.story-intro[data-scene="2"] .story-map-readout-2,
+.story-intro[data-scene="1"] .story-map-decode { opacity: 0.75; }
+.story-trace-baseline { stroke-opacity: 0.22; }
+.story-trace-flat, .story-trace-spike { transition: opacity 250ms ease; }
+.story-trace-flat { stroke-opacity: 0.32; }
+.story-trace-spike { opacity: 0; stroke-opacity: 0.6; }
+.story-intro[data-scene="1"] .story-trace-spike { opacity: 1; }
+.story-intro[data-scene="1"] .story-trace-flat { opacity: 0; }
+@keyframes story-map-ping { from { opacity: 0.55; transform: scale(0.55); } to { opacity: 0; transform: scale(1.65); } }
 .story-scanner {
   background: radial-gradient(circle,
     color-mix(in srgb, var(--accent) 27%, transparent),
@@ -2107,7 +2173,7 @@ html { scroll-padding-bottom: 86px; }
   pointer-events: none;
 }
 .story-copy {
-  width: min(100%, 750px);
+  width: min(55%, 750px);
   padding: clamp(26px, 5vw, 64px);
   position: relative;
   z-index: 2;
@@ -2116,12 +2182,15 @@ html { scroll-padding-bottom: 86px; }
 .story-leaving .story-scene-current { animation: story-text-out 250ms ease-in both; }
 .story-entering .story-scene-current { animation: story-text-in 250ms ease-out both; }
 .story-channel { display: flex; align-items: center; gap: 10px; margin-bottom: 32px; color: var(--accent); font: 700 0.75rem var(--font-mono); letter-spacing: 0.1em; }
+.story-channel span, .story-copy .stage-kicker { font-family: var(--font-mono); }
 .relay-mark { width: 48px; height: 48px; flex: none; }
 .relay-eyes { transform: translate(calc(var(--shift-x) * 0.18), calc(var(--shift-y) * 0.18)); }
 .story-intro .relay-eyes { animation: relay-blink 5.4s steps(1) infinite; }
 .story-intro:has(.story-action:hover) .relay-mark { filter: drop-shadow(0 0 9px var(--accent)); transform: rotate(-5deg); }
 .story-copy .stage-kicker { color: var(--gold); font-family: var(--font-mono); margin-bottom: 14px; }
 .story-copy h1 { font-size: clamp(42px, 6.8vw, 88px); line-height: 0.98; margin: 0 0 28px; color: var(--text); text-shadow: 0 5px var(--surface-deep); }
+.story-copy h1:focus:not(:focus-visible) { outline: none; }
+.story-copy h1:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
 .story-message { color: var(--text); line-height: 1.55; min-height: 190px; max-width: 640px; font-size: clamp(0.98rem, 1.4vw, 1.14rem); }
 .story-message > div { min-height: 2.5em; }
 .story-line { color: var(--text); margin-bottom: 10px; }
@@ -2155,14 +2224,23 @@ html { scroll-padding-bottom: 86px; }
   .story-message { min-height: 250px; }
   .story-actions .story-action { flex: 1 1 100%; }
 }
+@media (max-width: 1050px) {
+  .story-city-map { display: none; }
+  .story-copy { width: min(100%, 750px); }
+}
 @media (hover: none) and (prefers-reduced-motion: no-preference) {
-  .story-grid, .story-skyline { animation: story-drift 8s ease-in-out infinite alternate; }
+  .story-grid, .story-city-map { animation: story-drift 8s ease-in-out infinite alternate; }
   .story-scanner { animation: story-spot-drift 8s ease-in-out infinite alternate; }
 }
 @keyframes story-drift { to { transform: translate(9px, -6px) scale(1.04); } }
 @keyframes story-spot-drift { to { transform: translate3d(calc(-50% + var(--spot-dx) + 12px), calc(-50% + var(--spot-dy) - 8px), 0); } }
 @media (prefers-reduced-motion: reduce) {
   .story-intro * { animation: none !important; transition: none !important; }
+  .story-intro .story-city-node, .story-intro .story-map-readout,
+  .story-intro .story-map-decode, .story-intro .story-trace-flat,
+  .story-intro .story-trace-spike, .story-intro .story-city-open-route {
+    transition: opacity 150ms ease !important;
+  }
   .story-intro .story-line-active::after { animation: none !important; opacity: 1; }
   .story-intro.story-leaving .story-scene-current { animation: story-fade-out 150ms ease both !important; }
   .story-intro.story-entering .story-scene-current { animation: story-fade-in 150ms ease both !important; }

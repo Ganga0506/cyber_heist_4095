@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { RelayMark } from "../components/RelayMark";
-import { prologueScenes } from "../story";
+import { missionStory, prologueScenes } from "../story";
 import { playTypedLines } from "../typing";
 
 const TITLE_DECODE_MS = 1750;
@@ -8,6 +8,14 @@ const BODY_START_MS = TITLE_DECODE_MS;
 const SCENE_LEAVE_MS = 250;
 const REDUCED_FADE_MS = 150;
 const glyphs = "#%+?01<>";
+const cityNodes = [
+  { id: 1, x: 65, y: 272, labelX: 42, labelY: 304 },
+  { id: 2, x: 160, y: 177, labelX: 130, labelY: 151 },
+  { id: 3, x: 255, y: 250, labelX: 202, labelY: 283 },
+  { id: 4, x: 344, y: 135, labelX: 290, labelY: 109 },
+  { id: 5, x: 428, y: 220, labelX: 385, labelY: 251 },
+];
+const mapSignal = "SIGNAL FOUND";
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function scramble(text, resolved, tick) {
@@ -35,6 +43,10 @@ export function StoryIntro({ onFinish }) {
   const [leaving, setLeaving] = useState(false);
   const [entering, setEntering] = useState(false);
   const root = useRef(null);
+  const cityMap = useRef(null);
+  const cityNodeVisuals = useRef([]);
+  const mapSignalVisual = useRef(null);
+  const overMap = useRef(false);
   const heading = useRef(null);
   const labelVisual = useRef(null);
   const titleVisual = useRef(null);
@@ -113,6 +125,7 @@ export function StoryIntro({ onFinish }) {
     if (reduced) {
       labelVisual.current.textContent = scene.signal;
       titleVisual.current.textContent = scene.title;
+      mapSignalVisual.current.textContent = mapSignal;
       return () => {
         typing.stop();
         textAnimation.current = null;
@@ -127,6 +140,10 @@ export function StoryIntro({ onFinish }) {
       const resolved = Math.min(scene.title.length, Math.floor(time / TITLE_DECODE_MS * scene.title.length));
       const display = scramble(scene.title, resolved, Math.floor(time / 75));
       if (titleVisual.current.textContent !== display) titleVisual.current.textContent = display;
+      if (step === 1) {
+        const mapProgress = Math.min(1, time / 700);
+        mapSignalVisual.current.textContent = scramble(mapSignal, Math.floor(mapProgress * mapSignal.length), Math.floor(time / 75));
+      }
     }
     function draw(time) {
       if (document.hidden) {
@@ -175,6 +192,20 @@ export function StoryIntro({ onFinish }) {
       node.style.setProperty("--spot-dy", `${y * size.height / 2}px`);
       node.style.setProperty("--shift-x", `${x * 15}px`);
       node.style.setProperty("--shift-y", `${y * 10}px`);
+      const mapBounds = cityMap.current?.getBoundingClientRect();
+      if (mapBounds?.width) {
+        const bounds = node.getBoundingClientRect();
+        const cursorX = bounds.left + (x + 1) * bounds.width / 2;
+        const cursorY = bounds.top + (y + 1) * bounds.height / 2;
+        cityNodes.forEach((district, index) => {
+          const distance = Math.hypot(
+            cursorX - (mapBounds.left + district.x / 500 * mapBounds.width),
+            cursorY - (mapBounds.top + district.y / 430 * mapBounds.height),
+          );
+          const near = overMap.current ? Math.max(0, 0.45 * (1 - distance / 150)) : 0;
+          cityNodeVisuals.current[index]?.style.setProperty("--near", near.toFixed(2));
+        });
+      }
       if (Math.abs(pointer.current.x - x) > 0.003 || Math.abs(pointer.current.y - y) > 0.003)
         pointerFrame.current = requestAnimationFrame(animate);
     };
@@ -185,10 +216,12 @@ export function StoryIntro({ onFinish }) {
         x: Math.max(-1, Math.min(1, (event.clientX - bounds.left) / bounds.width * 2 - 1)),
         y: Math.max(-1, Math.min(1, (event.clientY - bounds.top) / bounds.height * 2 - 1)),
       };
+      overMap.current = true;
       if (!pointerFrame.current && !document.hidden) pointerFrame.current = requestAnimationFrame(animate);
     };
     const leave = () => {
       pointer.current = { x: 0, y: 0 };
+      overMap.current = false;
       if (!pointerFrame.current && !document.hidden) pointerFrame.current = requestAnimationFrame(animate);
     };
     const visibility = () => {
@@ -267,15 +300,34 @@ export function StoryIntro({ onFinish }) {
   return (
     <section ref={root} onPointerDown={ripple}
       className={`story-intro${leaving ? " story-leaving" : ""}${entering ? " story-entering" : ""}${reduced ? " story-reduced" : ""}${hidden ? " story-paused" : ""}`}
+      data-scene={step}
       aria-labelledby="story-title">
       <div className="story-backdrop" aria-hidden="true" />
       <div className="story-grid" aria-hidden="true" />
-      <svg className="story-skyline" viewBox="0 0 1000 380" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <path d="M0 332h62v-65h38v-47h28v112h46v-94h29v-53h42v147h65v-86h26v-58h40v144h48v-115h35v-67h45v182h57v-84h33v-40h38v124h52v-92h49v-67h46v159h58v-73h31v-31h40v104h73" />
-        <path d="M114 220v-52m-12 13h24m346-30v-60m-17 18h34m292 57v-48m-15 17h30M0 332h1000" />
-        <g className="dead-signals"><circle cx="114" cy="164" r="14" /><path d="m103 153 22 22m0-22-22 22" /><circle cx="472" cy="88" r="14" /><path d="m461 77 22 22m0-22-22 22" /><circle cx="765" cy="114" r="14" /><path d="m754 103 22 22m0-22-22 22" /></g>
-      </svg>
       <div className="story-scanner" aria-hidden="true" />
+      <svg ref={cityMap} className="story-city-map" viewBox="0 0 500 430" aria-hidden="true" focusable="false">
+        <text className="story-map-heading" x="42" y="38">SILENT CITY / DISTRICT GRID</text>
+        <path className="story-city-streets" d="M36 90h121m-73 0v92m120-72h137m-54 0v83m91-35h77M34 338h145m-67-50v50m93 0h235m-72-89v89" />
+        <path className="story-city-links" d="M65 272h47v-95h48h49v73h46h49V135h40h42v85h42" />
+        <path className="story-city-open-route" pathLength="100" d="M65 272h47v-95h48" />
+        {cityNodes.map((district, index) => (
+          <g key={district.id} className={`story-city-node story-city-node-${district.id}`}
+            ref={(element) => { cityNodeVisuals.current[index] = element; }}>
+            <circle className="story-node-halo" cx={district.x} cy={district.y} r="16" />
+            <circle className="story-node-ring" cx={district.x} cy={district.y} r="12" />
+            <circle className="story-node-core" cx={district.x} cy={district.y} r="4" />
+            <text x={district.labelX} y={district.labelY}>{missionStory[district.id].location.toUpperCase()}</text>
+          </g>
+        ))}
+        <circle className="story-city-ping" cx="65" cy="272" r="20" />
+        <text className="story-map-decode" ref={mapSignalVisual} x="42" y="329">{reduced ? mapSignal : scramble(mapSignal, 0, 0)}</text>
+        <g className="story-map-readout story-map-readout-0"><text x="42" y="67">0/5 DISTRICTS ONLINE</text></g>
+        <g className="story-map-readout story-map-readout-1"><text x="42" y="67">SIGNAL FOUND</text></g>
+        <g className="story-map-readout story-map-readout-2"><text x="42" y="67">ROUTE OPEN</text></g>
+        <path className="story-trace-baseline" d="M42 385H458" />
+        <path className="story-trace-flat" d="M42 385h90l7-2 7 4 8-2h80l7-2 7 4 8-2h242" />
+        <path className="story-trace-spike" d="M42 385h90l9-2 8 4 12-2h33l9-22 10 44 10-22h45l8-3 8 6 8-3h164" />
+      </svg>
       <div className="story-copy">
         <div key={scene.signal} className="story-scene story-scene-current">
           <div className="story-channel"><RelayMark /><span>RELAY / SECURE CHANNEL</span></div>
