@@ -764,9 +764,52 @@ test("prologue is readable without animation and fits a narrow viewport", async 
   await expect(page.locator(".story-line").first()).toHaveText("Every light is still on. Every screen still glows. But nothing answers.");
   expect(await page.locator(".story-line-active").evaluate((node) => getComputedStyle(node, "::after").animationName)).toBe("none");
   await expect(page.locator(".story-signal [aria-current='step'] i")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".story-city-map")).toHaveCSS("animation-name", "none");
+  await page.getByRole("button", { name: "Next scene" }).click();
+  await expect(page.getByRole("heading", { name: "Follow the signal" })).toBeVisible();
+  await expect(page.locator(".story-city-ping")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".story-map-decode")).toHaveText("SIGNAL FOUND");
   await noOverflow(page);
   await page.getByRole("button", { name: "Skip intro" }).click();
   await expect(page.getByRole("heading", { name: "World map" })).toBeVisible();
+});
+
+test("prologue map and controls clear the dock at laptop heights", async ({ page }) => {
+  await mockGame(page);
+  await login(page);
+  await page.getByRole("link", { name: "Replay prologue" }).click();
+  const heading = page.getByRole("heading", { name: "The city went silent" });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveCSS("outline-style", "none");
+  await expect(page.locator(".story-channel span")).toHaveCSS("font-family", /mono/i);
+  await expect(page.locator(".story-copy .stage-kicker")).toHaveCSS("font-family", /mono/i);
+
+  if (page.viewportSize().width > 390) {
+    const map = page.locator(".story-city-map");
+    const copy = await page.locator(".story-copy").boundingBox();
+    const mapBox = await map.boundingBox();
+    expect(copy.x + copy.width).toBeLessThan(mapBox.x);
+    const firstNode = map.locator(".story-city-node-1");
+    const core = await firstNode.locator(".story-node-core").boundingBox();
+    await page.mouse.move(core.x + core.width / 2, core.y + core.height / 2);
+    await expect.poll(() => firstNode.evaluate((node) => Number(node.style.getPropertyValue("--near")))).toBeGreaterThan(0.1);
+  }
+
+  await page.keyboard.press("Tab");
+  const next = page.getByRole("button", { name: "Next scene" });
+  await expect(next).toBeFocused();
+  await expect(next).toHaveCSS("outline-style", "solid");
+  for (const height of [700, 800]) {
+    await page.setViewportSize({ width: page.viewportSize().width, height });
+    const clearance = await page.evaluate(() => {
+      const dock = document.querySelector(".game-dock").getBoundingClientRect();
+      const message = document.querySelector(".story-message").getBoundingClientRect();
+      const actions = document.querySelector(".story-actions").getBoundingClientRect();
+      return dock.top - Math.max(message.bottom, actions.bottom);
+    });
+    expect(clearance).toBeGreaterThan(20);
+    await noOverflow(page);
+  }
 });
 
 test("three quick prologue runs keep the scanner steady through every transition", async ({ page }) => {
@@ -777,9 +820,19 @@ test("three quick prologue runs keep the scanner steady through every transition
     await expect(page.getByRole("heading", { name: "The city went silent" })).toBeVisible();
     const scanner = page.locator(".story-scanner");
     await expect(scanner).toBeVisible();
+    const cityMap = page.locator(".story-city-map");
+    await expect(cityMap).toHaveAttribute("aria-hidden", "true");
     if (page.viewportSize().width === 390)
       await expect(scanner).toHaveCSS("animation-name", "story-spot-drift");
-    await expect(page.locator(".story-skyline")).toHaveCSS("mask-image", "none");
+    if (page.viewportSize().width === 390) {
+      await expect(cityMap).toBeHidden();
+    } else {
+      await expect(cityMap).toBeVisible();
+      await expect(cityMap.locator(".story-city-node text")).toHaveText([
+        "THE OUTSKIRTS", "THE GATEHOUSE", "THE CIPHER VAULTS", "CORE STATION", "THE VAULT",
+      ]);
+      await expect(cityMap.locator(".story-map-readout-0")).toHaveCSS("opacity", "0.75");
+    }
     const initial = await scanner.evaluate((element) => ({
       background: getComputedStyle(element).backgroundImage,
       opacity: getComputedStyle(element).opacity,
@@ -787,10 +840,19 @@ test("three quick prologue runs keep the scanner steady through every transition
     await page.locator(".story-backdrop").evaluate((element) => { window.__storyBackdrop = element; });
     await page.getByRole("button", { name: "Next scene" }).click();
     await expect(page.getByRole("heading", { name: "Follow the signal" })).toBeVisible();
+    if (page.viewportSize().width > 390) {
+      await expect(cityMap.locator(".story-city-ping")).toHaveCSS("animation-name", "story-map-ping");
+      await expect(cityMap.locator(".story-map-decode")).toHaveText("SIGNAL FOUND");
+      await expect(cityMap.locator(".story-trace-spike")).toHaveCSS("opacity", "1");
+    }
     expect(await page.evaluate(() => document.querySelector(".story-backdrop") === window.__storyBackdrop)).toBe(true);
     await noOverflow(page);
     await page.getByRole("button", { name: "Next scene" }).click();
     await expect(page.getByRole("heading", { name: "Your first assignment" })).toBeVisible();
+    if (page.viewportSize().width > 390) {
+      await expect(cityMap.locator(".story-city-open-route")).toHaveCSS("stroke-dashoffset", "0px");
+      await expect(cityMap.locator(".story-map-readout-2")).toHaveCSS("opacity", "0.75");
+    }
     await expect(page.locator(".story-signal [aria-current='step'] .sr-only")).toHaveText("Scene 3 of 3");
     expect(await scanner.evaluate((element) => ({
       background: getComputedStyle(element).backgroundImage,
