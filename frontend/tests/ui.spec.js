@@ -781,8 +781,8 @@ test("prologue map and controls clear the dock at laptop heights", async ({ page
   const heading = page.getByRole("heading", { name: "The city went silent" });
   await expect(heading).toBeFocused();
   await expect(heading).toHaveCSS("outline-style", "none");
-  await expect(page.locator(".story-channel span")).toHaveCSS("font-family", /mono/i);
-  await expect(page.locator(".story-copy .stage-kicker")).toHaveCSS("font-family", /mono/i);
+  await expect(page.locator(".story-channel span")).toHaveCSS("font-family", /^Menlo,/);
+  await expect(page.locator(".story-copy .stage-kicker")).toHaveCSS("font-family", /^Menlo,/);
 
   if (page.viewportSize().width > 390) {
     const map = page.locator(".story-city-map");
@@ -897,7 +897,7 @@ test("landing terminal types once without shifting and stays readable in reduced
   expect(await body.evaluate((node) => node.getBoundingClientRect().height)).toBe(height);
   await page.setViewportSize({ width: page.viewportSize().width === 390 ? 390 : 1440, height: 760 });
   await expect(lines.nth(4)).toContainText("Awaiting agent input");
-  await expect(lines.nth(0)).toHaveCSS("font-family", /mono/i);
+  await expect(lines.nth(0)).toHaveCSS("font-family", /^Menlo,/);
   await noOverflow(page);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
