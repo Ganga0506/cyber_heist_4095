@@ -242,6 +242,8 @@ async function login(page) {
   await page.getByLabel("Agent username").fill("test.agent");
   await page.getByLabel("Password", { exact: true }).fill("password-12345");
   await page.getByRole("button", { name: "Enter the operation" }).click();
+  await expect(page.getByRole("heading", { name: "The city went silent" })).toBeVisible();
+  await page.getByRole("button", { name: "Skip intro" }).click();
   await expect(
     page.getByRole("heading", { name: "World map" }),
   ).toBeVisible();
@@ -267,6 +269,8 @@ test("browser completes Google handoff and password recovery", async ({
     });
   });
   await page.goto("/#/google");
+  await expect(page.getByRole("heading", { name: "The city went silent" })).toBeVisible();
+  await page.getByRole("button", { name: "Skip intro" }).click();
   await expect(
     page.getByRole("heading", { name: "World map" }),
   ).toBeVisible();
@@ -594,6 +598,7 @@ test("pages, puzzle feedback, completion, rankings and logout", async ({
   await expect(
     page.getByText("Puzzle solved.", { exact: true }),
   ).toBeVisible();
+  await expect(page.getByText("The channel has words again. Keep that note close.")).toBeVisible();
   await page.getByRole("button", { name: "Next puzzle" }).click();
   await page.getByLabel("Submit your answer").fill("ACCESS");
   await page.getByRole("button", { name: "Submit answer" }).click();
@@ -601,6 +606,7 @@ test("pages, puzzle feedback, completion, rankings and logout", async ({
     page.getByRole("heading", { name: "Mission accomplished." }),
   ).toBeVisible();
   await expect(page.getByText("Congratulations! MISSION 2 is unlocked.")).toBeVisible();
+  await expect(page.getByText("The edge repeater is awake. I can hear the gatehouse answering.")).toBeVisible();
   await page.getByRole("link", { name: "Go to MISSION 2" }).click();
   await expect(page).toHaveURL(/#\/missions\/2$/);
   await expect(
@@ -642,9 +648,9 @@ test("registration, locked route, browser back and expired session", async ({
   await expect(
     page.getByRole("heading", { name: "Your first assignment" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Enter mission control" }).click();
+  await page.getByRole("button", { name: "ENTER MISSION CONTROL" }).click();
   await page.getByRole("link", { name: "Replay prologue" }).click();
-  await page.getByRole("link", { name: "Skip intro" }).click();
+  await page.getByRole("button", { name: "Skip intro" }).click();
   await expect(
     page.getByRole("heading", { name: "World map" }),
   ).toBeVisible();
@@ -662,6 +668,212 @@ test("registration, locked route, browser back and expired session", async ({
     page.getByRole("heading", { name: "Welcome back, agent" }),
   ).toBeVisible();
   await expect(page.getByRole("alert")).toContainText("session expired");
+});
+
+test("prologue is shown once per account, can be skipped or replayed, and supports the keyboard", async ({ page }) => {
+  await mockGame(page);
+  await page.goto("/#/register");
+  await page.getByLabel("Agent username").fill("test.agent");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("password-12345");
+  await page.getByRole("button", { name: "Create account & enter" }).click();
+  await expect(page.getByRole("heading", { name: "The city went silent" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Relay" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Signal progress" }).locator("[aria-current='step']")).toHaveCount(1);
+  if (page.viewportSize().width > 500) {
+    const box = await page.locator(".story-intro").boundingBox();
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.4);
+    await expect.poll(() => page.locator(".story-intro").evaluate((node) =>
+      node.style.getPropertyValue("--spot-dx"))).toMatch(/px$/);
+    expect(await page.locator(".story-intro").evaluate((node) =>
+      node.style.getPropertyValue("--spot-dx"))).not.toBe("0px");
+  }
+  expect(await page.evaluate(() => localStorage.getItem("cyber-heist:prologue-seen:10"))).toBeNull();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "World map" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("cyber-heist:prologue-seen:10"))).toBe("1");
+
+  await page.getByRole("button", { name: "Log out" }).click();
+  await page.getByLabel("Agent username").fill("test.agent");
+  await page.getByLabel("Password", { exact: true }).fill("password-12345");
+  await page.getByRole("button", { name: "Enter the operation" }).click();
+  await expect(page.getByRole("heading", { name: "World map" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The city went silent" })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Replay prologue" }).click();
+  await expect(page.getByRole("heading", { name: "The city went silent" })).toBeVisible();
+  const activeLine = page.locator(".story-line-active");
+  await expect(activeLine).toHaveCount(1);
+  await expect(page.locator(".story-line").first()).toHaveClass(/story-line-active/);
+  expect(await activeLine.evaluate((node) => getComputedStyle(node, "::after").content)).toBe('"▍"');
+  expect(await activeLine.evaluate((node) => getComputedStyle(node, "::after").textShadow)).not.toBe("none");
+  const visualTitle = page.locator(".story-scene-current h1 [aria-hidden='true']");
+  await page.waitForTimeout(350);
+  await expect(visualTitle).not.toHaveText("The city went silent");
+  await expect(visualTitle).toHaveText("The city went silent");
+  await expect(page.locator(".story-scene-current .story-line").first()).not.toHaveText(
+    "Every light is still on. Every screen still glows. But nothing answers.",
+  );
+  await expect(page.locator(".story-line").first()).toHaveClass(/story-line-active/);
+  await page.getByRole("heading", { name: "The city went silent" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".story-scene-current .story-line").first()).toHaveText(
+    "Every light is still on. Every screen still glows. But nothing answers.",
+  );
+  await expect(page.locator(".story-line").nth(1)).toHaveClass(/story-line-active/);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".story-line").last()).toHaveClass(/story-line-active/);
+  expect(await activeLine.evaluate((node) => getComputedStyle(node, "::after").animationName)).toBe("story-cursor");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Follow the signal" })).toBeVisible();
+  await expect(activeLine).toHaveCount(1);
+  await expect(page.locator(".story-leaving")).toHaveCount(0);
+  await expect(page.locator(".story-wiping")).toHaveCount(0);
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("heading", { name: "Your first assignment" })).toBeVisible();
+  await expect(activeLine).toHaveCount(1);
+  await page.getByRole("button", { name: "ENTER MISSION CONTROL" }).click();
+  await expect(page.getByRole("heading", { name: "World map" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Log out" }).click();
+  await page.route("**/api/auth/login", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ access_token: "second-token", user: { id: 11, username: "other.agent" } }),
+  }));
+  await page.getByLabel("Agent username").fill("other.agent");
+  await page.getByLabel("Password", { exact: true }).fill("password-12345");
+  await page.getByRole("button", { name: "Enter the operation" }).click();
+  await expect(page.getByRole("heading", { name: "The city went silent" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("cyber-heist:prologue-seen:11"))).toBeNull();
+  await page.getByRole("button", { name: "Skip intro" }).click();
+  expect(await page.evaluate(() => localStorage.getItem("cyber-heist:prologue-seen:11"))).toBe("1");
+  expect(await page.evaluate(() => localStorage.getItem("cyber-heist:prologue-seen:10"))).toBe("1");
+});
+
+test("prologue is readable without animation and fits a narrow viewport", async ({ page }) => {
+  await mockGame(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await login(page);
+  await page.getByRole("link", { name: "Replay prologue" }).click();
+  await expect(page.locator(".story-intro")).toHaveClass(/story-reduced/);
+  await expect(page.getByRole("heading", { name: "The city went silent" })).toBeVisible();
+  await expect(page.locator(".story-line").first()).toHaveText("Every light is still on. Every screen still glows. But nothing answers.");
+  expect(await page.locator(".story-line-active").evaluate((node) => getComputedStyle(node, "::after").animationName)).toBe("none");
+  await expect(page.locator(".story-signal [aria-current='step'] i")).toHaveCSS("animation-name", "none");
+  await noOverflow(page);
+  await page.getByRole("button", { name: "Skip intro" }).click();
+  await expect(page.getByRole("heading", { name: "World map" })).toBeVisible();
+});
+
+test("three quick prologue runs keep the scanner steady through every transition", async ({ page }) => {
+  await mockGame(page);
+  await login(page);
+  for (let run = 0; run < 3; run += 1) {
+    await page.getByRole("link", { name: "Replay prologue" }).click();
+    await expect(page.getByRole("heading", { name: "The city went silent" })).toBeVisible();
+    const scanner = page.locator(".story-scanner");
+    await expect(scanner).toBeVisible();
+    if (page.viewportSize().width === 390)
+      await expect(scanner).toHaveCSS("animation-name", "story-spot-drift");
+    await expect(page.locator(".story-skyline")).toHaveCSS("mask-image", "none");
+    const initial = await scanner.evaluate((element) => ({
+      background: getComputedStyle(element).backgroundImage,
+      opacity: getComputedStyle(element).opacity,
+    }));
+    await page.locator(".story-backdrop").evaluate((element) => { window.__storyBackdrop = element; });
+    await page.getByRole("button", { name: "Next scene" }).click();
+    await expect(page.getByRole("heading", { name: "Follow the signal" })).toBeVisible();
+    expect(await page.evaluate(() => document.querySelector(".story-backdrop") === window.__storyBackdrop)).toBe(true);
+    await noOverflow(page);
+    await page.getByRole("button", { name: "Next scene" }).click();
+    await expect(page.getByRole("heading", { name: "Your first assignment" })).toBeVisible();
+    await expect(page.locator(".story-signal [aria-current='step'] .sr-only")).toHaveText("Scene 3 of 3");
+    expect(await scanner.evaluate((element) => ({
+      background: getComputedStyle(element).backgroundImage,
+      opacity: getComputedStyle(element).opacity,
+    }))).toEqual(initial);
+    await expect(page.locator(".story-wiping")).toHaveCount(0);
+    expect(await page.evaluate(() => document.querySelector(".story-backdrop") === window.__storyBackdrop)).toBe(true);
+    await noOverflow(page);
+    await page.getByRole("button", { name: "ENTER MISSION CONTROL" }).click();
+    await expect(page.getByRole("heading", { name: "World map" })).toBeVisible();
+  }
+});
+
+test("landing terminal types once without shifting and stays readable in reduced motion", async ({ page }) => {
+  await mockGame(page);
+  await page.goto("/");
+  const body = page.locator(".terminal-body");
+  const lines = body.locator("[aria-hidden='true'] p");
+  const height = await body.evaluate((node) => node.getBoundingClientRect().height);
+  await expect(body.locator(".sr-only")).toHaveText(
+    "> route --scan silent-city\nScanning sealed districts...\n[01] signal found\n[02] vault route encrypted\nAwaiting agent input",
+  );
+  const command = lines.nth(0).locator("span").last();
+  await expect(command).not.toHaveText("");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const pausedText = await command.textContent();
+  await page.waitForTimeout(260);
+  await expect(command).toHaveText(pausedText);
+  await page.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(lines.nth(0)).toContainText("route --scan silent-city");
+  await expect(lines.nth(1)).toHaveText("Scanning sealed districts...");
+  await expect(lines.nth(2)).toHaveText("[01] signal found");
+  await expect(lines.nth(3)).toHaveText("[02] vault route encrypted");
+  await expect(lines.nth(4)).toContainText("Awaiting agent input");
+  await expect(body.locator(".terminal-cursor")).toBeVisible();
+  expect(await body.evaluate((node) => node.getBoundingClientRect().height)).toBe(height);
+  await page.setViewportSize({ width: page.viewportSize().width === 390 ? 390 : 1440, height: 760 });
+  await expect(lines.nth(4)).toContainText("Awaiting agent input");
+  await expect(lines.nth(0)).toHaveCSS("font-family", /mono/i);
+  await noOverflow(page);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(lines.nth(4)).toContainText("Awaiting agent input");
+  await expect(body.locator(".terminal-cursor")).toHaveCSS("animation-name", "none");
+  await noOverflow(page);
+});
+
+test("every mission has its location intro and a topic-level Relay note", async ({ page }) => {
+  await mockGame(page);
+  await login(page);
+  const locations = ["The Outskirts", "The Gatehouse", "The Cipher Vaults", "Core Station", "The Vault"];
+  await page.route(/\/api\/missions\/[1-5](?:\/start)?$/, async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const id = Number(path.match(/missions\/(\d+)/)[1]);
+    const mission = {
+      id, mission_order: id, title: `MISSION ${id}`, topic: "Security investigation",
+      description: "Investigate the evidence.",
+      puzzles: [{ id: id * 10 + 1, puzzle_order: 1, title: "Puzzle 1", description: "Inspect the record.", instructions: "Inspect the record.", points: 100 }],
+    };
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify(path.endsWith("/start") ? { mission_id: id, status: "in_progress", puzzles: [] } : mission),
+    });
+  });
+  for (const [index, location] of locations.entries()) {
+    await page.goto(`/#/missions/${index + 1}`);
+    const intro = page.getByRole("region", { name: "Relay's mission intro" });
+    await expect(intro.getByRole("heading", { name: location })).toBeVisible();
+    const note = page.getByRole("complementary", { name: "Relay's note" });
+    await expect(note).toBeVisible();
+    if (index === 1)
+      await expect(intro).toContainText("match the gateway log to the log from the service behind it");
+    if (index === 3)
+      await expect(note).toContainText("Read it to find the auditor the rule allows, then decode that record's tag.");
+    await noOverflow(page);
+  }
 });
 test("offline retry, keyboard access and labels", async ({ page }) => {
   await page.route("**/api/**", (route) => route.abort());
@@ -824,7 +1036,8 @@ test("restyled journey fits desktop and mobile without panel overlap", async ({ 
   await page.goto("/#/intro");
   await expect(page.getByRole("heading", { name: "The city went silent" })).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator(".story-shot")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".story-intro")).toHaveClass(/story-reduced/);
+  await expect(page.locator(".story-signal [aria-current='step'] i")).toHaveCSS("animation-name", "none");
   await capture("story");
   await page.emulateMedia({ reducedMotion: "no-preference" });
 
