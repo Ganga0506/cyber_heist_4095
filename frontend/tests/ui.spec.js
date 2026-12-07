@@ -978,6 +978,7 @@ test("map selection explains locks and opens available locations", async ({
   );
   await map.getByRole("button", { name: "Location 03:" }).click();
   await expect(detail).toContainText("Complete MISSION 2 to unlock");
+  await expect(detail.getByRole("heading", { name: "MISSION 3", exact: true })).toBeFocused();
   const available = map.getByRole("button", { name: "Location 01:" });
   await available.focus();
   await page.keyboard.press("Enter");
