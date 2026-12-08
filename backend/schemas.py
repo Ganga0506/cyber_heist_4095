@@ -44,14 +44,18 @@ class MissionDetail(MissionSummary):
 class LeaderboardEntry(BaseModel):
     rank: int
     username: str
-    score: int
     puzzles_solved: int
-    coins_earned: int
+
+
+class LeaderboardMe(BaseModel):
+    rank: int
+    total_players: int
+    rank_up_message: str
 
 
 class LeaderboardResponse(BaseModel):
-    scoring: str
     entries: list[LeaderboardEntry]
+    me: LeaderboardMe | None = None
 
 
 class ProgressItem(BaseModel):

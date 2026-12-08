@@ -11,11 +11,27 @@ import { SecurityPage } from "./pages/SecurityPage";
 import { StoryIntro } from "./pages/StoryIntro";
 import "./App.css";
 const readRoute = () => window.location.hash.slice(1) || "/";
+const introKey = (userId) => `cyber-heist:prologue-seen:${userId}`;
+function hasSeenIntro(userId) {
+  try {
+    return userId != null && window.localStorage.getItem(introKey(userId)) === "1";
+  } catch {
+    return false;
+  }
+}
+function markIntroSeen(userId) {
+  try {
+    if (userId != null) window.localStorage.setItem(introKey(userId), "1");
+  } catch {
+    // Private browsing can deny storage; leaving the intro still works.
+  }
+}
 export default function App() {
   const [route, setRoute] = useState(readRoute),
     [session, setSession] = useState(null),
     [missions, setMissions] = useState([]),
-    [leaders, setLeaders] = useState([]),
+    [leaderboard, setLeaderboard] = useState({ entries: [], me: null }),
+    [leaderboardError, setLeaderboardError] = useState(""),
     [progress, setProgress] = useState(null),
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true),
@@ -41,7 +57,8 @@ export default function App() {
     setSession(null);
     setProgress(null);
     setMissions([]);
-    setLeaders([]);
+    setLeaderboard({ entries: [], me: null });
+    setLeaderboardError("");
   }
   async function refresh(accessToken = token) {
     if (!accessToken) {
@@ -51,14 +68,22 @@ export default function App() {
     }
     const [list, scores, health, saved] = await Promise.all([
       api("/missions"),
-      api("/leaderboard", { token: accessToken }),
+      api("/leaderboard", { token: accessToken })
+        .then((scores) => {
+          setLeaderboardError("");
+          return scores;
+        })
+        .catch((err) => {
+          setLeaderboardError("Rankings are unavailable. Retry connection.");
+          throw err;
+        }),
       api("/health"),
       accessToken
         ? api("/me/progress", { token: accessToken })
         : Promise.resolve(null),
     ]);
     setMissions(list);
-    setLeaders(scores.entries);
+    setLeaderboard(scores);
     setOnline(health.status === "ok");
     setProgress(saved);
   }
@@ -99,13 +124,15 @@ export default function App() {
     )
       return;
     googleExchangeStarted.current = true;
+    let googleUserId;
     perform(async () => {
       const result = await api("/auth/google/session", { method: "POST" });
+      googleUserId = result.user.id;
       setSession(result);
       await refresh(result.access_token);
     }).then((ok) => {
       window.location.hash = ok
-        ? route === "/google-new"
+        ? route === "/google-new" || !hasSeenIntro(googleUserId)
           ? "/intro"
           : "/"
         : "/google-error";
@@ -130,7 +157,9 @@ export default function App() {
           ? "Account created. Your first mission is ready."
           : `Welcome back, ${result.user.username}.`,
       );
-      window.location.hash = register ? "/intro" : match ? route : "/";
+      window.location.hash = register || !hasSeenIntro(result.user.id)
+        ? "/intro"
+        : match ? route : "/";
     });
   }
   const match = route.match(/^\/missions\/(\d+)$/);
@@ -180,12 +209,19 @@ export default function App() {
       match)
   )
     page = <AuthPage register={false} onSubmit={authenticate} busy={busy} />;
-  else if (route === "/intro") page = <StoryIntro />;
+  else if (route === "/intro")
+    page = <StoryIntro onFinish={() => markIntroSeen(session.user.id)} />;
   else if (route === "/security")
     page = <SecurityPage token={token} busy={busy} perform={perform} />;
   else if (route === "/leaderboard")
     page = (
-      <Leaderboard leaders={leaders} session={session} loading={loading} />
+      <Leaderboard
+        leaders={leaderboard.entries}
+        me={leaderboard.me}
+        session={session}
+        loading={loading}
+        error={leaderboardError}
+      />
     );
   else if (match)
     page = (

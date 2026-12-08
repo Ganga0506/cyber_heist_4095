@@ -25,7 +25,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import AccountMfa, Mission, Puzzle, PuzzleAttempt, User, UserProgress
+from models import AccountMfa, HintPurchase, Mission, Puzzle, PuzzleAttempt, User, UserProgress
 from schemas import (
     HealthResponse,
     LeaderboardResponse,
@@ -37,7 +37,7 @@ from seed import DEMO_USERS, init_db, seed
 from database import SessionLocal
 from gameplay import MISSION_COIN_REWARD, accessible_mission, bearer, completed_mission_progress, current_user, router
 from learning import lesson_for
-from economy import puzzle_reward_totals
+from economy import challenge, puzzle_reward_totals
 from google_signin import public_origin, router as google_router
 from request_guard import RequestGuard
 from recovery import router as recovery_router
@@ -53,11 +53,40 @@ LOCAL_FRONTEND_ORIGINS = [
     "http://127.0.0.1:5173",
 ]
 
-SCORING_NOTE = (
-    "Rank is based on lifetime puzzle and mission coins, then distinct solved puzzles and username. "
-    "The legacy score field is calculated from puzzle_attempts."
-)
 LEADERBOARD_LIMIT = 100
+
+
+def next_puzzle_reward(db: Session, user_id: int) -> int | None:
+    """Find the next accessible, unsolved challenge without changing progress."""
+    solved_ids = {puzzle_id for (puzzle_id,) in db.query(PuzzleAttempt.puzzle_id).filter(
+        PuzzleAttempt.user_id == user_id, PuzzleAttempt.is_correct.is_(True)
+    ).distinct()}
+    candidates = (
+        db.query(Puzzle, Mission)
+        .join(Mission, Puzzle.mission_id == Mission.id)
+        .join(UserProgress, UserProgress.mission_id == Mission.id)
+        .filter(UserProgress.user_id == user_id, UserProgress.status != "locked", Mission.is_mvp.is_(True))
+        .order_by(Mission.mission_order, Puzzle.puzzle_order)
+    )
+    for puzzle, mission in candidates:
+        if puzzle.id not in solved_ids:
+            return challenge(mission, puzzle)[0]
+    return None
+
+
+def rank_up_message(player, above, reward: int | None) -> str:
+    if player.puzzles_solved == 0:
+        return "Solve a puzzle to join the ranking."
+    if above is None:
+        return "You're #1! Keep solving to stay on top."
+    gap = above.net_coins - player.net_coins
+    wins_tie = player.puzzles_solved > above.puzzles_solved or (
+        player.puzzles_solved == above.puzzles_solved and player.username < above.username
+    )
+    needed = gap if wins_tie else gap + 1
+    if reward is not None and reward >= needed:
+        return "Solve your next puzzle to rank up."
+    return f"Earn {needed} more {'coin' if needed == 1 else 'coins'} to rank up."
 
 
 
@@ -184,8 +213,7 @@ def leaderboard(
     db: Session = Depends(get_db),
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
 ):
-    if PRODUCTION:
-        current_user(credentials=credentials, db=db)
+    player = current_user(credentials=credentials, db=db) if credentials or PRODUCTION else None
     best_attempt = (
         db.query(
             PuzzleAttempt.user_id.label("user_id"),
@@ -196,7 +224,6 @@ def leaderboard(
         .group_by(PuzzleAttempt.user_id, PuzzleAttempt.puzzle_id)
         .subquery()
     )
-    score = func.coalesce(func.sum(best_attempt.c.points), 0)
     solved = func.coalesce(func.count(best_attempt.c.puzzle_id), 0)
     rewards = (
         completed_mission_progress(db)
@@ -205,28 +232,44 @@ def leaderboard(
         .subquery()
     )
     puzzle_rewards = puzzle_reward_totals(db).subquery()
-    coins = func.coalesce(rewards.c.coins, 0) + func.coalesce(puzzle_rewards.c.coins, 0)
+    hint_spending = (
+        db.query(HintPurchase.user_id, func.sum(HintPurchase.price).label("coins"))
+        .group_by(HintPurchase.user_id)
+        .subquery()
+    )
+    net_coins = (func.coalesce(rewards.c.coins, 0)
+                 + func.coalesce(puzzle_rewards.c.coins, 0)
+                 - func.coalesce(hint_spending.c.coins, 0))
     rows = (
-        db.query(User.username, score.label("score"), solved.label("puzzles_solved"), coins.label("coins_earned"))
+        db.query(User.id.label("user_id"), User.username, solved.label("puzzles_solved"), net_coins.label("net_coins"))
         .outerjoin(best_attempt, best_attempt.c.user_id == User.id)
         .outerjoin(rewards, rewards.c.user_id == User.id)
         .outerjoin(puzzle_rewards, puzzle_rewards.c.user_id == User.id)
-        .group_by(User.id, User.username, rewards.c.coins, puzzle_rewards.c.coins)
-        .order_by(coins.desc(), solved.desc(), User.username.asc())
-        .limit(LEADERBOARD_LIMIT)
+        .outerjoin(hint_spending, hint_spending.c.user_id == User.id)
+        .group_by(User.id, User.username, rewards.c.coins, puzzle_rewards.c.coins, hint_spending.c.coins)
+        .order_by(net_coins.desc(), solved.desc(), User.username.asc())
         .all()
     )
     entries = [
         {
             "rank": index,
             "username": row.username,
-            "score": int(row.score or 0),
             "puzzles_solved": int(row.puzzles_solved or 0),
-            "coins_earned": row.coins_earned,
         }
-        for index, row in enumerate(rows, start=1)
+        for index, row in enumerate(rows[:LEADERBOARD_LIMIT], start=1)
     ]
-    return LeaderboardResponse(scoring=SCORING_NOTE, entries=entries)
+    me = None
+    if player:
+        my_index = next(index for index, row in enumerate(rows) if row.user_id == player.id)
+        above = rows[my_index - 1] if my_index else None
+        me = {
+            "rank": my_index + 1,
+            "total_players": len(rows),
+            "rank_up_message": rank_up_message(
+                rows[my_index], above, next_puzzle_reward(db, player.id)
+            ),
+        }
+    return LeaderboardResponse(entries=entries, me=me)
 
 
 

@@ -1,94 +1,69 @@
-import { CoinAmount } from "../components/CoinAmount";
+function ordinal(rank) {
+  const suffix = rank % 100 >= 11 && rank % 100 <= 13
+    ? "th"
+    : { 1: "st", 2: "nd", 3: "rd" }[rank % 10] ?? "th";
+  return `${rank}${suffix}`;
+}
 
-export function Leaderboard({ leaders, session, loading }) {
+export function Leaderboard({ leaders, me, session, loading, error }) {
   return (
     <>
       <div className="page-heading">
         <div>
           <p className="eyebrow">THE AGENTS WHO CRACKED IT</p>
-          <h1>
-            Leaderboard<span className="accent">.</span>
-          </h1>
-          <p>Complete missions to earn coins and climb the rankings.</p>
+          <h1>Leaderboard<span className="accent">.</span></h1>
+          <p>Solve puzzles to climb the rankings.</p>
         </div>
       </div>
-      <div className="podium">
-        {leaders.slice(0, 3).map((agent, i) => (
-          <article
-            className={`panel podium-card place-${i}`}
-            key={agent.username}
-          >
-            <p className="eyebrow">
-              RANK / {String(agent.rank).padStart(2, "0")}
-            </p>
-            <div className="rank-symbol" aria-hidden="true">
-              {i === 0 ? "♛" : "◇"}
+      {error ? (
+        <section className="panel leaderboard-me" role="status">{error}</section>
+      ) : loading ? (
+        <section className="panel leaderboard-me" role="status">Loading rankings…</section>
+      ) : (
+        <>
+          {me && (
+            <section className="panel leaderboard-me" aria-label="Your ranking">
+              <p className="eyebrow">Your position · Net coins ranking</p>
+              <h2>You're {ordinal(me.rank)} of {me.total_players}</h2>
+              <p>{me.rank_up_message}</p>
+            </section>
+          )}
+          <section className="panel rankings">
+            <div className="section-heading">
+              <h2>Agent standings</h2>
+              <span className="muted">Top 100 agents</span>
             </div>
-            <h2>{agent.username}</h2>
-            <strong>
-              <CoinAmount amount={agent.coins_earned} />
-            </strong>
-            <p>{agent.puzzles_solved} puzzles solved</p>
-          </article>
-        ))}
-      </div>
-      <section className="panel rankings">
-        <div className="section-heading">
-          <h2>Agent standings</h2>
-          <span className="muted">Top 100 by lifetime mission rewards</span>
-        </div>
-        {loading ? (
-          <p role="status">Loading rankings…</p>
-        ) : !leaders.length ? (
-          <div className="empty">
-            No rankings available yet. Complete a mission to get started.
-          </div>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <caption className="sr-only">
-                Agents ranked by coins earned
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Rank</th>
-                  <th scope="col">Agent</th>
-                  <th scope="col">Puzzles solved</th>
-                  <th scope="col">Coins earned</th>
-                </tr>
-              </thead>
-              <tbody>
-                {leaders.map((agent) => (
-                  <tr
-                    className={
-                      agent.username === session?.user.username
-                        ? "your-row"
-                        : ""
-                    }
-                    key={agent.username}
-                  >
-                    <td>
-                      <span className="rank">
-                        {String(agent.rank).padStart(2, "0")}
-                      </span>
-                    </td>
-                    <th scope="row">
-                      {agent.username}{" "}
-                      {agent.username === session?.user.username && (
-                        <span className="badge">YOU</span>
-                      )}
-                    </th>
-                    <td>{agent.puzzles_solved}</td>
-                    <td className="score">
-                      <CoinAmount amount={agent.coins_earned} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+            {!leaders.length ? (
+              <div className="empty">No rankings available yet. Solve a puzzle to get started.</div>
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <caption className="sr-only">Agents ranked by puzzle progress</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Rank</th>
+                      <th scope="col">Agent</th>
+                      <th scope="col">Puzzles solved</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {leaders.map((agent) => (
+                      <tr className={agent.username === session?.user.username ? "your-row" : ""} key={agent.username}>
+                        <td><span className="rank">{String(agent.rank).padStart(2, "0")}</span></td>
+                        <th scope="row">
+                          {agent.username}{" "}
+                          {agent.username === session?.user.username && <span className="badge">YOU</span>}
+                        </th>
+                        <td>{agent.puzzles_solved}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      )}
     </>
   );
 }

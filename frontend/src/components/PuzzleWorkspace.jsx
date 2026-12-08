@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import { guides, topics } from "../puzzleGuides";
+import { missionStory } from "../story";
+import { RelayMark } from "./RelayMark";
 
 function SourceLink({ source }) {
   return (
@@ -9,12 +11,13 @@ function SourceLink({ source }) {
   );
 }
 
-export function PuzzleWorkspace({ missionId, puzzle, solution, children }) {
+export function PuzzleWorkspace({ missionId, puzzle, solution, solved, children }) {
   const [topicId, setTopicId] = useState(null);
   const heading = useRef(null);
   const key = `${missionId}:${puzzle.puzzle_order}`;
   const guide = guides[puzzle.lesson ? `${key}:code` : key];
   const topic = topics[topicId ?? guide?.topics[0]];
+  const relay = missionStory[missionId]?.puzzles[puzzle.puzzle_order];
 
   function openTopic(id) {
     setTopicId(id);
@@ -23,6 +26,16 @@ export function PuzzleWorkspace({ missionId, puzzle, solution, children }) {
 
   return (
     <>
+      {relay && (
+        <aside className="relay-note" aria-label="Relay's note">
+          <RelayMark />
+          <div>
+            <p className="eyebrow">RELAY'S NOTE</p>
+            <p>{relay.note}</p>
+            {solved && <p className="relay-reaction">{relay.solved}</p>}
+          </div>
+        </aside>
+      )}
       <section className="puzzle-briefing" aria-label="Puzzle briefing">
         <p>{puzzle.lesson?.objective ?? puzzle.description}</p>
         {puzzle.lesson ? (

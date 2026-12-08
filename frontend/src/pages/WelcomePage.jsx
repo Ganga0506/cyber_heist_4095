@@ -1,4 +1,32 @@
-﻿export function WelcomePage() {
+﻿import { useEffect, useRef } from "react";
+import { playTypedLines } from "../typing";
+
+const terminalLines = [
+  "route --scan silent-city",
+  "Scanning sealed districts...",
+  "[01] signal found",
+  "[02] vault route encrypted",
+  "Awaiting agent input",
+];
+
+export function WelcomePage() {
+  const lineRefs = useRef([]);
+  const cursorRef = useRef(null);
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  useEffect(() => {
+    const typing = playTypedLines({
+      lines: terminalLines,
+      targets: lineRefs.current,
+      options: {
+        startMs: 180,
+        commaPauseMs: 0,
+        periodPauseMs: 0,
+        linePauseMs: [450, 320, 320, 320, 0],
+      },
+      onComplete: () => { cursorRef.current?.removeAttribute("hidden"); },
+    });
+    return () => typing.stop();
+  }, []);
   return (
     <section className="welcome-page">
       <div className="welcome-copy">
@@ -26,28 +54,24 @@
           <span>Climb the ranks</span>
         </div>
       </div>
-      <div className="welcome-city" aria-hidden="true">
+      <div className="welcome-city">
         <div className="welcome-terminal">
-          <div className="terminal-bar">
+          <div className="terminal-bar" aria-hidden="true">
             <span>RELAY / SECURE CHANNEL</span>
             <span>01:04</span>
           </div>
           <div className="terminal-body">
-            <p>
-              <span className="terminal-prompt">&gt;</span> route --scan
-              silent-city
-            </p>
-            <p className="terminal-muted">Scanning sealed districts...</p>
-            <p>
-              <span className="terminal-amber">[01]</span> signal found
-            </p>
-            <p>
-              <span className="terminal-amber">[02]</span> vault route encrypted
-            </p>
-            <p className="terminal-ready">
-              Awaiting agent input
-              <span className="terminal-cursor" />
-            </p>
+            <p className="sr-only">{"> route --scan silent-city\nScanning sealed districts...\n[01] signal found\n[02] vault route encrypted\nAwaiting agent input"}</p>
+            <div aria-hidden="true">
+              <p><span className="terminal-prompt">&gt;</span> <span ref={(node) => { lineRefs.current[0] = node; }}>{reduced ? terminalLines[0] : ""}</span></p>
+              <p className="terminal-muted" ref={(node) => { lineRefs.current[1] = node; }}>{reduced ? terminalLines[1] : ""}</p>
+              <p className="terminal-amber" ref={(node) => { lineRefs.current[2] = node; }}>{reduced ? terminalLines[2] : ""}</p>
+              <p className="terminal-amber" ref={(node) => { lineRefs.current[3] = node; }}>{reduced ? terminalLines[3] : ""}</p>
+              <p className="terminal-ready">
+                <span ref={(node) => { lineRefs.current[4] = node; }}>{reduced ? terminalLines[4] : ""}</span>
+                <span className="terminal-cursor" ref={cursorRef} hidden={!reduced} />
+              </p>
+            </div>
           </div>
         </div>
       </div>

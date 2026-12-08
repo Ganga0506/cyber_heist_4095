@@ -126,7 +126,7 @@ for (const username of ["demo.reader", "demo.player"]) {
     await page.getByLabel("Email address").fill(`${username}@example.test`);
     await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Create account & enter" }).click();
-    await page.getByRole("link", { name: "Skip intro" }).click();
+    await page.getByRole("button", { name: "Skip intro" }).click();
     const dock = page.getByRole("navigation", { name: "Main navigation" });
     await expect(dock.getByRole("link", { name: "World map" })).toBeVisible();
     const continueOperation = page.getByRole("link", {
@@ -239,6 +239,8 @@ for (const username of ["demo.reader", "demo.player"]) {
       await expect(review.locator("dd").first()).toHaveText(first);
     }
     await dock.getByRole("link", { name: "Leaderboard" }).click();
+    await expect(page.getByRole("region", { name: "Your ranking" })).toContainText("You're 1st of 1");
+    await expect(page.getByRole("columnheader", { name: /coins/i })).toHaveCount(0);
     await expect(
       page.getByRole("rowheader", { name: `${username} YOU`, exact: true }),
     ).toBeVisible();
