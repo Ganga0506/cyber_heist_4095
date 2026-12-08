@@ -45,6 +45,12 @@ The story has five missions, in this order:
 
 New players follow 1 -> 2 -> 3 -> 4 -> 5. Solve every puzzle in a mission to unlock the next. Players who already unlocked Mission 5 keep access, saved completion, and rewards. Normal API startup refreshes the catalog in place and preserves mission and puzzle IDs. Mission 1 uses coding for both puzzles. Missions 3 through 5 pair a text puzzle with a coding challenge using the same bounded expression editor.
 
+Every puzzle has a three-hint shop, including the text and coding puzzles in
+Missions 3 and 4. Hints unlock in order and spend wallet coins; retrying an owned
+hint is free. First solves award 6, 9, 12, 15, 16, 16, 17, 17, 18, and 21 coins
+in campaign order, plus a 10-coin bonus for each completed mission. The full
+price table is in [the API contract](docs/API_CONTRACT.md).
+
 ## Folder structure
 
 ```text
@@ -219,10 +225,11 @@ Tests use a temporary SQLite file. They do not read or write `backend/cyberheist
 From the `frontend` directory, run `npm run test:ui` for desktop (1440px) and
 mobile (390px) checks. Playwright starts Vite on port 5178. The original UI tests
 use controlled API responses. The demo journeys start a local FastAPI process
-and empty temporary database for each journey. They register new users, buy a
-hint, resume after refreshing, complete all ten playable puzzles, and check the
-leaderboard and logout. The fixture stops its API process and removes its database
-after each run. Welcome and map screenshots are saved under `test-results/`.
+and empty temporary database for each journey. They register new users, buy
+hints in Missions 1, 3, and 4, resume after refreshing, complete all ten
+playable puzzles, and check the leaderboard and logout. The fixture stops its
+API process and removes its database after each run. Welcome and map screenshots
+are saved under `test-results/`.
 Windows uses installed Microsoft Edge; other platforms use Chromium (install it
 first with `npx playwright install chromium`). Set `PLAYWRIGHT_CHANNEL` to override
 the browser channel.

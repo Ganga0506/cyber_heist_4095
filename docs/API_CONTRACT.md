@@ -40,9 +40,9 @@ request/response schemas.
 | POST | `/api/auth/mfa/confirm` | Configured | Bearer and authenticator code | Confirm enrollment and return one-time backup codes |
 | POST | `/api/auth/mfa/disable` | Configured | Bearer, password and code | Remove authenticator enrollment |
 | POST | `/api/missions/{mission_id}/start` | Current | Bearer | Start/resume mission |
-| POST | `/api/puzzles/{puzzle_id}/attempts` | Current | Bearer | Submit text answer for missions 2 and 5 |
+| POST | `/api/puzzles/{puzzle_id}/attempts` | Current | Bearer | Submit a text answer for a non-coding puzzle |
 | POST | `/api/puzzles/{puzzle_id}/code` | Current | Bearer | Save, run, or submit coding-puzzle source |
-| POST | `/api/puzzles/{puzzle_id}/hints/{number}` | Current | Bearer | Buy a numbered coding hint and return it with the updated balance |
+| POST | `/api/puzzles/{puzzle_id}/hints/{number}` | Current | Bearer | Buy a numbered puzzle hint and return it with the updated balance |
 
 Also current: `GET /` returns API name and health/docs links; `/docs` serves the
 interactive reference. Separate puzzle-detail, score-update, and mission-complete
@@ -244,8 +244,8 @@ Use backend-provided correctness, status, and scores for all gameplay decisions.
 
 Keep schemas, backend tests, frontend calls, this document, and TODO statuses
 in sync when changing a route. Keep optional features
-(hints, timers, terminal, attempt-history APIs) outside this MVP contract until
-their behavior is agreed.
+(timers, a separate terminal, and attempt-history APIs) outside this MVP contract
+until their behavior is agreed.
 
 ## Coding lessons
 
@@ -268,7 +268,7 @@ cases on the server and returns the usual scoring result under `attempt`. Runnin
 tests after completion allows practice without affecting score.
 
 The interpreter accepts local assignments, standalone `print(value)` calls, and a final expression or `return` value. Existing single expressions also work. Printing alone produces a debug log and no gradeable result. Printed values from private cases stay on the server. Expressions support lesson inputs,
-text and Boolean literals, equality, Boolean `and`, and the predefined text
+text and Boolean literals, equality, Boolean `and` and lesson-enabled `or`, and the predefined text
 functions allowed by the lesson (`decode64`, `lower`, or `prefix8`). It evaluates the permitted syntax with fixed limits on source length
 and expression size, without executing arbitrary Python.
 
@@ -278,15 +278,29 @@ evaluator failure returns 503 without overwriting a draft or awarding points.
 The [console security runbook](CONSOLE_SECURITY.md) documents the limits and the
 operator switch.
 
-Accounts start with 20 coins. The puzzles in Missions 1, 2, and 5 award 6, 9,
-12, 15, 18, and 21 coins on their first solve, including solves already on
-record. The four puzzles in Missions 3 and 4 currently award no coins. Each
-completed MVP mission also earns a 10-coin bonus. The signed-in progress
-response returns the wallet and each accessible puzzle's `coin_reward`,
-`hint_prices`, and purchased hint text. Hints unlock sequentially. Both the
-price within a puzzle and the price at the same tier in later puzzles increase.
-Purchase numbers start at 1. Retrying a purchase returns the previously
-unlocked hint at no additional cost. Previously recorded purchase prices apply.
+Accounts start with 20 coins. First solves award the puzzle's coin reward,
+including solves already on record. Each completed MVP mission also earns a
+10-coin bonus. Every playable puzzle offers three sequential hints:
+
+| Mission · puzzle | First-solve coins | Hint 1 | Hint 2 | Hint 3 |
+| --- | ---: | ---: | ---: | ---: |
+| 1 · 1 | 6 | 3 | 5 | 8 |
+| 1 · 2 | 9 | 4 | 7 | 10 |
+| 2 · 1 | 12 | 5 | 9 | 13 |
+| 2 · 2 | 15 | 6 | 11 | 16 |
+| 3 · 1 | 16 | 6 | 11 | 17 |
+| 3 · 2 | 16 | 6 | 12 | 17 |
+| 4 · 1 | 17 | 6 | 12 | 18 |
+| 4 · 2 | 17 | 6 | 12 | 19 |
+| 5 · 1 | 18 | 7 | 13 | 19 |
+| 5 · 2 | 21 | 8 | 15 | 22 |
+
+The signed-in progress response returns the wallet and each accessible puzzle's
+`coin_reward`, `hint_prices`, and purchased hint text. Hint prices strictly rise
+within each puzzle and never decrease at the same tier in later puzzles.
+Purchase numbers start at 1. Hint purchase requests have no fields; unexpected
+JSON fields return 422. Retrying a purchase returns the previously unlocked hint
+at no additional cost. Previously recorded purchase prices apply.
 The server ranks by net coins: puzzle rewards plus completed-mission bonuses
 minus the prices recorded for purchased hints, excluding the 20 starting
 coins. Net coins may be zero or negative. Ties break by puzzles solved
