@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from gameplay import token_digest
-from models import AuthSession, Mission, Puzzle, PuzzleAttempt, UserProgress, utc_now
+from models import AuthSession, HintPurchase, Mission, Puzzle, PuzzleAttempt, UserProgress, utc_now
 from seed import DEMO_PUZZLES, seed
 
 
@@ -57,6 +57,14 @@ def result(response):
     return data.get("attempt", data)
 
 
+def reach_mission(client, headers, mission_id):
+    for previous in range(1, mission_id):
+        assert client.post(f"/api/missions/{previous}/start", headers=headers).status_code == 200
+        for puzzle in (row for row in DEMO_PUZZLES if row["mission_id"] == previous):
+            answer = None if puzzle["id"] in SOLUTIONS else puzzle["answer"]
+            assert result(submit_puzzle(client, headers, puzzle["id"], answer))["is_correct"]
+
+
 def test_fresh_campaign_and_repeat_scoring(client):
     headers = new_agent(client)
     progress = client.get("/api/me/progress", headers=headers).json()
@@ -66,7 +74,7 @@ def test_fresh_campaign_and_repeat_scoring(client):
     assert client.get("/api/missions/2", headers=headers).status_code == 403
     assert client.post("/api/puzzles/1/attempts", headers=headers, json={"answer": "wrong"}).status_code == 409
     total = 0
-    rewards = iter((6, 9, 12, 15, 0, 0, 0, 0, 18, 21))
+    rewards = iter((6, 9, 12, 15, 16, 16, 17, 17, 18, 21))
     for mission_id, next_id in [(1, 2), (2, 3), (3, 4), (4, 5), (5, None)]:
         if next_id:
             assert client.post(f"/api/missions/{next_id}/start", headers=headers).status_code == 403
@@ -108,8 +116,8 @@ def test_fresh_campaign_and_repeat_scoring(client):
     assert score["puzzles_solved"] == 10
     assert client.get("/api/leaderboard", headers=headers).json()["me"]["rank"] == 1
     assert client.get("/api/me/progress", headers=headers).json()["score"] == total
-    assert client.get("/api/me/progress", headers=headers).json()["coins"] - 20 == 131
-    assert client.get("/api/me/progress", headers=headers).json()["coins"] == 151
+    assert client.get("/api/me/progress", headers=headers).json()["coins"] - 20 == 197
+    assert client.get("/api/me/progress", headers=headers).json()["coins"] == 217
     assert client.post("/api/auth/logout", headers=headers).status_code == 204
     assert client.get("/api/me", headers=headers).status_code == 401
     login = client.post("/api/auth/login", json={"username": "fresh.agent", "password": "fresh-password-123"}).json()
@@ -344,3 +352,79 @@ def test_hint_wallet_is_private_and_retry_safe(client):
     other_progress = client.get("/api/me/progress", headers=other).json()
     assert other_progress["coins"] == 20
     assert other_progress["missions"][0]["puzzles"][0]["purchased_hints"] == []
+
+
+@pytest.mark.parametrize(("puzzle_id", "mission_id", "prices", "reward"), [
+    (5, 3, [6, 11, 17], 16),
+    (6, 3, [6, 12, 17], 16),
+    (7, 4, [6, 12, 18], 17),
+    (8, 4, [6, 12, 19], 17),
+])
+def test_mission_three_and_four_hints_are_ordered_and_retry_safe(
+    client, seeded_session, puzzle_id, mission_id, prices, reward,
+):
+    headers = new_agent(client)
+    path = f"/api/puzzles/{puzzle_id}/hints"
+    assert client.post(f"{path}/1", headers=headers).status_code == 403
+    reach_mission(client, headers, mission_id)
+    assert client.post(f"{path}/1", headers=headers).status_code == 409
+    assert client.post(f"/api/missions/{mission_id}/start", headers=headers).status_code == 200
+    if puzzle_id % 2 == 0:
+        assert client.post(f"{path}/1", headers=headers).status_code == 403
+        previous = next(row for row in DEMO_PUZZLES if row["id"] == puzzle_id - 1)
+        assert result(submit_puzzle(client, headers, previous["id"], previous["answer"]))["is_correct"]
+
+    detail = client.get(f"/api/missions/{mission_id}", headers=headers).json()
+    puzzle_order = 1 if puzzle_id % 2 else 2
+    lesson = detail["puzzles"][puzzle_order - 1].get("lesson")
+    if lesson:
+        assert lesson["hint_count"] == 3
+        assert "hints" not in lesson
+    progress = client.get("/api/me/progress", headers=headers).json()
+    saved = progress["missions"][mission_id - 1]["puzzles"][puzzle_order - 1]
+    assert saved["coin_reward"] == reward
+    assert saved["hint_prices"] == prices
+    assert saved["purchased_hints"] == []
+    assert client.post(f"{path}/2", headers=headers).status_code == 409
+    balance = progress["coins"]
+    purchased = []
+    for number, price in enumerate(prices, 1):
+        response = client.post(f"{path}/{number}", headers=headers)
+        assert response.status_code == 200
+        balance -= price
+        assert response.json()["coins"] == balance
+        purchased.append(response.json()["hint"])
+        assert purchased[-1]
+        assert client.post(f"{path}/{number}", headers=headers).json() == response.json()
+    assert client.post(f"{path}/4", headers=headers).status_code == 404
+    progress = client.get("/api/me/progress", headers=headers).json()
+    assert progress["coins"] == balance
+    assert progress["missions"][mission_id - 1]["puzzles"][puzzle_order - 1]["purchased_hints"] == purchased
+    user_id = client.get("/api/me", headers=headers).json()["id"]
+    assert [row.price for row in seeded_session.query(HintPurchase).filter_by(
+        user_id=user_id, puzzle_id=puzzle_id,
+    ).order_by(HintPurchase.hint_index)] == prices
+
+
+@pytest.mark.parametrize(("mission_id", "puzzle_id"), [(3, 5), (4, 7)])
+def test_new_hint_purchase_lowers_rank(client, mission_id, puzzle_id):
+    alpha = new_agent(client, "alpha.shop")
+    beta = new_agent(client, "beta.shop")
+    for headers in (alpha, beta):
+        reach_mission(client, headers, mission_id)
+        assert client.post(f"/api/missions/{mission_id}/start", headers=headers).status_code == 200
+    before = client.get("/api/leaderboard", headers=alpha).json()
+    names = [entry["username"] for entry in before["entries"]]
+    assert names.index("alpha.shop") < names.index("beta.shop")
+    wallet = client.get("/api/me/progress", headers=alpha).json()["coins"]
+
+    purchase = client.post(f"/api/puzzles/{puzzle_id}/hints/1", headers=alpha)
+    assert purchase.status_code == 200
+    assert purchase.json()["coins"] == wallet - 6
+    assert client.get("/api/me/progress", headers=alpha).json()["coins"] == wallet - 6
+    after = client.get("/api/leaderboard", headers=alpha).json()
+    names = [entry["username"] for entry in after["entries"]]
+    assert names.index("beta.shop") < names.index("alpha.shop")
+    assert after["me"]["rank"] > before["me"]["rank"]
+    assert after["me"]["rank_up_message"] == "Solve your next puzzle to rank up."
+    assert all(set(entry) == {"rank", "username", "puzzles_solved"} for entry in after["entries"])

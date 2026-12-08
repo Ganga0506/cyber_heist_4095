@@ -41,7 +41,7 @@ LESSONS = {
         explanation="Two sources recorded the fingerprint. Either can disagree with the reference independently. Use prefix8(text) to extract eight characters and lower(text) to compare without case. These prefix checks are for screening. Full integrity verification requires a trusted full digest.",
         starter="reference = lower(expected_prefix)\nFalse",
         recap="You normalized a shared reference and independently compared the prefix from each source.",
-        hint_count=0,
+        hint_count=3,
     ),
     (4, 2): Lesson(
         title="Enforce the export policy",
@@ -50,7 +50,7 @@ LESSONS = {
         explanation="Use read_bit, export_bit, and account_active for the shared requirements. An auditor needs no approval. An analyst needs approval_logged. Group alternative conditions with parentheses and or. All other roles are denied.",
         starter="has_permissions = read_bit and export_bit\nFalse",
         recap="You applied shared account and permission checks to both eligible roles and required approval specifically for analysts.",
-        hint_count=0,
+        hint_count=3,
     ),
     (5, 2): Lesson(
         title="Validate the incident timeline",
