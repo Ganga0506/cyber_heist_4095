@@ -86,7 +86,10 @@ CSP and safe rendering remain important.
    `breached_passwords(digest TEXT PRIMARY KEY)` populated with uppercase
    SHA-1 digests from the corpus. SHA-1 is used for corpus lookup only. Store
    live password verifiers with Argon2id. Production startup and registration
-   fail closed when the corpus is unavailable.
+   fail closed when the corpus is unavailable. The Railway image builds this
+   file at `/app/deploy/breached-passwords.db` from the NCSC 100k most-used
+   list pinned in the Dockerfile. The plaintext list is not copied into the
+   final image or stored on the game volume.
 3. Configure an OAuth web client with the exact redirect URI
    `https://game.example/api/auth/google/callback`. Give the API
    `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` via secret storage and build
@@ -104,8 +107,10 @@ CSP and safe rendering remain important.
    Retain previous keys in protected storage until affected enrollments are
    replaced, including for retained database snapshots.
 5. Build and serve the production frontend at the same origin as the API.
-   Set `CYBERHEIST_HOST` and `CYBERHEIST_WEB_ROOT` for the example
-   `deploy/Caddyfile`. Run Uvicorn on loopback behind that proxy using
+   `deploy/Caddyfile` listens on `:$PORT` with automatic HTTPS turned off,
+   because Railway already terminates TLS. Set `CYBERHEIST_HOST` to the public
+   hostname and `CYBERHEIST_WEB_ROOT` to the built frontend. Run one Uvicorn
+   process on loopback behind that proxy using
    `uvicorn main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-access-log`.
    Restrict API ingress to the proxy. Avoid logging callback query strings,
    request bodies, cookies, or authorization headers at every layer. Test
@@ -116,6 +121,26 @@ CSP and safe rendering remain important.
    history scans. Verify the production configuration and run restore and
    incident drills in staging. Record the chosen data retention policy,
    alert owners, residual risks, and approval before opening public access.
+
+## Railway Free
+
+Use one service built from the root `Dockerfile` on `deploy/railway`. Caddy
+listens on Railway's `PORT` and proxies `/api` to the single Uvicorn process.
+Mount the plan's one volume at `/data`. The game database is
+`sqlite:////data/cyberheist.db`. Set:
+
+- `CYBERHEIST_ENV=production`
+- `CYBERHEIST_PUBLIC_ORIGIN=https://${{RAILWAY_PUBLIC_DOMAIN}}`
+- `DATABASE_URL=sqlite:////data/cyberheist.db`
+- `CYBERHEIST_BREACHED_PASSWORD_DB=/app/deploy/breached-passwords.db`
+
+Leave Google, SMTP, and `CYBERHEIST_MFA_KEYS` unset. The image clears those
+names at startup, and the frontend is built without their flags. Healthcheck
+path is `/api/health`. Keep one replica so SQLite has a single writer. Free
+plan limits are 0.5 GB RAM and 1 vCPU for the service, a 0.5 GB volume, and a
+4 GB image. The service sleeps after several minutes without outbound traffic;
+the volume keeps the database. Do not add a timer that calls out, or the
+service stays awake and spends the monthly usage credit.
 
 ## Classroom launch
 

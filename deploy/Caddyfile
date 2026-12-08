@@ -1,4 +1,12 @@
-{$CYBERHEIST_HOST} {
+# Railway terminates HTTPS and forwards plain HTTP to $PORT.
+# One Uvicorn worker stays on loopback. The browser uses the public HTTPS origin.
+{
+	admin off
+	persist_config off
+	auto_https off
+}
+
+:{$PORT} {
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
@@ -7,13 +15,38 @@
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 	}
 
+	# Railway's edge sets X-Real-IP and replaces a client-supplied value.
+	# Ignore X-Forwarded-For from the browser. Fall back to the socket peer.
+	map {http.request.header.X-Real-IP} {forwarded_client} {
+		"" {client_ip}
+		default {http.request.header.X-Real-IP}
+	}
+
+	# Railway's deploy probe uses Host: healthcheck.railway.app.
+	# Present the public hostname to the API so TrustedHost stays strict.
+	@railway_health header Host healthcheck.railway.app
+	handle @railway_health {
+		rewrite * /api/health
+		reverse_proxy 127.0.0.1:8000 {
+			header_up Host {$CYBERHEIST_HOST}
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-For {forwarded_client}
+		}
+	}
+
 	handle /api/* {
-		reverse_proxy 127.0.0.1:8000
+		reverse_proxy 127.0.0.1:8000 {
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-For {forwarded_client}
+		}
 	}
 
 	handle {
 		header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+		header / Cache-Control "no-cache"
+		header /index.html Cache-Control "no-cache"
 		root * {$CYBERHEIST_WEB_ROOT}
+		try_files {path} /index.html
 		file_server
 	}
 }
