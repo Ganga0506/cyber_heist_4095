@@ -38,9 +38,9 @@ CHALLENGES = {
     ),
     (5, 2): (
         21, (8, 15, 22),
-        ("Check each stage against its required position.",
-         "Even correct stages should fail if ticket_logged is False.",
-         "Join the three comparisons and the ticket flag with and."),
+        ("Check the first and last stages and whether the report was logged.",
+         "The middle stage must be preserve when evidence_required is True and verify when it is False.",
+         "Group the two middle-stage paths with or and require the shared conditions with and."),
     ),
 }
 

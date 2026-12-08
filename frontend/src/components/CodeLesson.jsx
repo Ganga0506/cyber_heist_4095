@@ -10,6 +10,7 @@ function formatValue(value) {
 
 export function CodeLesson({
   puzzle,
+  expandEditor,
   code,
   onEdit,
   solved,
@@ -74,6 +75,7 @@ export function CodeLesson({
       </p>
       <textarea
         id="lesson-code"
+        className={expandEditor ? "expanding-editor" : undefined}
         value={code}
         onChange={(event) => edit(event.target.value)}
         maxLength={512}

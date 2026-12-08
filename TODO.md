@@ -32,6 +32,10 @@ manual browser/keyboard/mobile acceptance remains below.
 
 ## 3. Backend: playable game loop
 
+- [x] Increase the difficulty of the Mission 3–5 coding puzzles. Compare two fingerprint sources, enforce conditional export approval, and validate both evidence-handling paths.
+- [x] Update console guidance, solution reviews, and visible and submission-only cases for the revised puzzles.
+- [x] Make the Mission 3–5 code editors grow as lines are added and shrink as lines are deleted.
+
 Verified November 17, 2026: all items below are implemented. The backend suite
 passes 33 tests, including partial-mission resume after logout/login, rejection
 of client-controlled game state, player isolation, and concurrent scoring.

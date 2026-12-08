@@ -63,7 +63,10 @@ def test_demo_catalog_and_full_puzzle_progression(demo_client):
                     "action": "run", "code": SOLUTIONS[puzzle_id],
                 }).json()["passed"]
                 if puzzle_id == 8:
-                    partial = 'role == "auditor" and export_bit'
+                    partial = (
+                        'eligible_role = role == "auditor" or (role == "analyst" and approval_logged)\n'
+                        'account_active and export_bit and eligible_role'
+                    )
                     assert client.post(code_url, headers=headers, json={
                         "action": "run", "code": partial,
                     }).json()["passed"]
@@ -71,7 +74,7 @@ def test_demo_catalog_and_full_puzzle_progression(demo_client):
                         "action": "submit", "code": partial,
                     }).json()
                     assert not report["passed"] and report["attempt"]["points_awarded"] == 0
-                    assert len(report["cases"]) == 3
+                    assert len(report["cases"]) == 5
                 assert client.get("/api/me/progress", headers=headers).json()["score"] == expected_score
 
             expected_score += puzzle["points"]

@@ -207,8 +207,8 @@ export const guides = {
   "3:2:code": {
     topics: ["hashes", "comparison"],
     steps: [
-      "Extract the first eight characters of the supplied digest with prefix8.",
-      "Normalize the extracted prefix and the expected prefix before comparing them.",
+      "Normalize the trusted prefix once and store it in a variable.",
+      "Extract and normalize each digest prefix, then require both to match the trusted reference.",
     ],
   },
   "4:1": {
@@ -222,8 +222,8 @@ export const guides = {
   "4:2:code": {
     topics: ["roles", "conditions"],
     steps: [
-      "Compare the role with the role named in the objective.",
-      "Join the role check and both Boolean flags with and.",
+      "Check that the account is active and both permission bits are set.",
+      "Group the two eligible roles with or. Only the analyst branch needs approval.",
     ],
   },
   "5:1": {
@@ -237,8 +237,8 @@ export const guides = {
   "5:2:code": {
     topics: ["incidentResponse", "conditions"],
     steps: [
-      "Compare each of the three positions with its required stage.",
-      "Require the reporting flag alongside all three comparisons.",
+      "Build one middle-stage check for each value of evidence_required.",
+      "Combine those checks with or, then require the shared first and last stages and the reporting flag.",
     ],
   },
 };

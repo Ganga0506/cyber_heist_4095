@@ -23,9 +23,23 @@ def new_agent(client, name="fresh.agent"):
 SOLUTIONS = {
     1: "decode64(encoded)",
     2: "lower(sender_domain) == lower(trusted_domain) and lower(reply_domain) == lower(trusted_domain)",
-    6: "lower(prefix8(digest)) == lower(expected_prefix)",
-    8: 'role == "auditor" and read_bit and export_bit',
-    10: 'first == "isolate" and second == "preserve" and third == "report" and ticket_logged',
+    6: (
+        'reference = lower(expected_prefix)\n'
+        'primary_matches = lower(prefix8(digest)) == reference\n'
+        'mirror_matches = lower(prefix8(mirror_digest)) == reference\n'
+        'primary_matches and mirror_matches'
+    ),
+    8: (
+        'has_permissions = read_bit and export_bit\n'
+        'eligible_role = role == "auditor" or (role == "analyst" and approval_logged)\n'
+        'account_active and has_permissions and eligible_role'
+    ),
+    10: (
+        'preserve_path = evidence_required and second == "preserve"\n'
+        'verify_path = evidence_required == False and second == "verify"\n'
+        'starts_and_ends = first == "isolate" and third == "report"\n'
+        'starts_and_ends and ticket_logged and (preserve_path or verify_path)'
+    ),
 }
 
 
