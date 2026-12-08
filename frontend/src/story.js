@@ -21,7 +21,7 @@ export const prologueScenes = [
     signal: "03:14 · ROUTE OPEN",
     title: "Your first assignment",
     lines: [
-      "I'll brief you at every challenge. Run tests to see what your code really does, and spend coins in the hint shop when a puzzle offers one.",
+      "I'll brief you at every challenge. Run tests to see what your code really does, and spend coins on hints when you're stuck.",
       "The city has one rule left: nothing opens without proof. Ready?",
     ],
   },
