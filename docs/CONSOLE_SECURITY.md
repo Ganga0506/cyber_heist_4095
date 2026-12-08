@@ -1,7 +1,20 @@
 # Console security
 
 Coding puzzles in Missions 1 and 3 through 5 run a small expression language over fictional lesson
-inputs. It accepts local assignments, standalone print(value), and a final expression or return. Expressions use text and Boolean literals, known names, equality, Boolean conjunction, and the lesson's approved text functions.
+inputs. A program may assign values to local ASCII names, call standalone
+`print(value)`, and end with one expression or `return` value. An expression
+may use text or Boolean literals, lesson inputs or previously assigned names,
+`==`, Boolean `and`, and one-argument calls to functions enabled for that
+lesson: `decode64(text)`, `lower(text)`, or `prefix8(text)`. Missions 4 and 5
+also enable Boolean `or`. Functions take text, and the final result must be
+text or Boolean. `print` produces a debug line; it does not replace the final
+result.
+
+The complete syntax tree is checked before evaluation. Imports, attribute
+access, function names outside the lesson's allowlist, keyword arguments, loops,
+conditionals, arithmetic, indexing, collections, multiple assignment targets,
+and names outside the lesson inputs and local assignments are rejected.
+Local names cannot override an input or approved function or begin with `__`.
 Output, including decoded markup-like text, is data rendered through React text
 nodes. The evaluator receives only fixture values. Draft storage, identity,
 test comparison, scoring, and mission unlocks stay in the game API.
@@ -43,7 +56,7 @@ implementation and the Python parser.
    and restart API workers. Runs and submissions return 503. Players can
    still save bounded drafts. An unknown mode rejects all console actions.
 2. Confirm that a recorded draft and score remain intact after a rejected run.
-   Check the security log route for `console_policy_rejections` and
+   Check the restricted server security logs for `console_policy_rejections` and
    `console_evaluation_stopped`. Configure staging alerts for bursts of
    policy rejections and any unexpected evaluator failure.
 3. Restore `CYBERHEIST_CONSOLE_MODE=simulation`, restart workers, and confirm

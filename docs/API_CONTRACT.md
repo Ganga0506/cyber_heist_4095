@@ -13,8 +13,10 @@ request/response schemas.
   from the API; do not assume they equal `mission_order`.
 - Successful reads return 200. Current lists are unpaginated.
 - Never send passwords in query strings or return passwords, password hashes,
-  solutions, or solution hashes. Registration and recovery accept an email.
-  User responses omit it.
+  or solution hashes. Public puzzle details omit answers. An authenticated
+  player's progress includes a reference solution and explanation only after
+  that player has solved the puzzle. Registration and recovery accept an email;
+  user responses omit it.
 
 ## Endpoint inventory
 
@@ -61,7 +63,12 @@ MissionSummary = {
 }
 PuzzlePublic = {
   id: integer, title: string, description: string, puzzle_type: string,
-  instructions: string, points: integer, puzzle_order: integer
+  instructions: string, points: integer, puzzle_order: integer,
+  lesson: Lesson | null
+}
+Lesson = {
+  title: string, concept: string, objective: string, explanation: string,
+  starter: string, hint_count: integer, recap: string
 }
 MissionDetail = MissionSummary + { puzzles: PuzzlePublic[] }
 LeaderboardEntry = { rank: integer, username: string, puzzles_solved: integer }
@@ -72,7 +79,12 @@ ProgressItem = {
   status: "locked" | "available" | "in_progress" | "completed",
   completed_at: datetime-string | null, puzzles: PuzzleProgress[]
 }
-PuzzleProgress = { puzzle_id: integer, solved: boolean, points_earned: integer }
+PuzzleProgress = {
+  puzzle_id: integer, solved: boolean, points_earned: integer,
+  draft: string | null, purchased_hints: string[], hint_prices: integer[],
+  coin_reward: integer, solution: SolutionReview | null
+}
+SolutionReview = { answer: string, explanation: string }
 PlayerProgress = {
   username: string, missions: ProgressItem[], score: integer, puzzles_solved: integer,
   coins: integer, mission_coin_reward: integer
@@ -151,10 +163,17 @@ from their token, never a client-supplied user ID.
 Every `ProgressItem` includes `puzzles: PuzzleProgress[]`, where:
 
 ```text
-PuzzleProgress = { puzzle_id: integer, solved: boolean, points_earned: integer }
+PuzzleProgress = {
+  puzzle_id: integer, solved: boolean, points_earned: integer,
+  draft: string | null, purchased_hints: string[], hint_prices: integer[],
+  coin_reward: integer, solution: SolutionReview | null
+}
 ```
 
-`points_earned` is the best correct award for that puzzle, or zero. Return all
+`points_earned` is the best correct award for that puzzle, or zero. `draft` is
+server-saved coding source, or null for a text puzzle or an unsaved lesson.
+`purchased_hints` contains the authenticated player's unlocked hint text in
+purchase order. `solution` is null until the puzzle is solved. Return all
 mission statuses, but return an empty puzzle progress list for locked missions.
 Progress responses use UTC RFC 3339 timestamps ending in `Z`. Mission and puzzle metadata fields retain their original names.
 
@@ -191,13 +210,16 @@ has not been started. A wrong answer is a successful request with
   points_awarded: integer,
   total_score: integer,
   mission: ProgressItem,
-  unlocked_mission_ids: integer[]
+  unlocked_mission_ids: integer[],
+  coins_awarded: integer
 }
 ```
 
 Here `mission` is the extended progress item. `already_solved` describes the
-puzzle before this attempt. The first correct submission awards the puzzle's
-configured points. Wrong or repeated submissions award zero additional points;
+puzzle before this attempt. `coins_awarded` includes the first-solve puzzle
+coins and, when this attempt completes the mission, its one-time bonus. The
+first correct submission awards the puzzle's configured points. Wrong or
+repeated submissions award zero additional points and coins;
 an incorrect retry never removes prior progress. `unlocked_mission_ids` lists
 only missions newly unlocked by this request, otherwise `[]`.
 
@@ -267,6 +289,32 @@ Submit also checks additional
 cases on the server and returns the usual scoring result under `attempt`. Running
 tests after completion allows practice without affecting score.
 
+The coding endpoint has these response shapes (the private submission cases
+are never returned):
+
+```text
+Save = { saved: true }
+CodeCase = {
+  inputs: object, expected: string | boolean, passed: boolean,
+  status: "passed" | "failed" | "error" | "skipped",
+  output?: string | boolean, error?: string, debug?: string[]
+}
+CodeReport = {
+  error: string | null, status: "passed" | "failed" | "syntax_error" | "blocked",
+  passed: boolean, cases: CodeCase[]
+}
+Run = CodeReport
+Submit = CodeReport + { attempt: AttemptResponse }
+```
+
+`Submit.attempt` is present when a submission finishes evaluation, including
+a failed set of tests. Save returns 200 `Save`; run and submit return 200 with
+their respective shapes. Invalid actions, source, or extra fields return 422;
+an unknown lesson returns 404. A locked mission or unfinished earlier coding
+puzzle returns 403, and a mission not started returns 409. Console admission
+limits return 429; disabled execution, a deadline, or an evaluator failure
+returns 503. Protected requests return 401 for a missing or invalid session.
+
 The interpreter accepts local assignments, standalone `print(value)` calls, and a final expression or `return` value. Existing single expressions also work. Printing alone produces a debug log and no gradeable result. Printed values from private cases stay on the server. Expressions support lesson inputs,
 text and Boolean literals, equality, Boolean `and` and lesson-enabled `or`, and the predefined text
 functions allowed by the lesson (`decode64`, `lower`, or `prefix8`). It evaluates the permitted syntax with fixed limits on source length
@@ -301,6 +349,13 @@ within each puzzle and never decrease at the same tier in later puzzles.
 Purchase numbers start at 1. Hint purchase requests have no fields; unexpected
 JSON fields return 422. Retrying a purchase returns the previously unlocked hint
 at no additional cost. Previously recorded purchase prices apply.
+On success, the hint endpoint returns 200
+`{ hint: string, coins: integer }`, where `coins` is the updated wallet balance.
+It returns 401 without a valid session, 403 for a locked mission or an
+unfinished earlier coding puzzle, 404 for an unknown puzzle or hint number,
+409 if the mission has not started, the previous hint is unowned, or the
+wallet cannot cover the price, and 422 for invalid path IDs or unexpected
+request fields. The API's request guard may return 429 under rate limits.
 The server ranks by net coins: puzzle rewards plus completed-mission bonuses
 minus the prices recorded for purchased hints, excluding the 20 starting
 coins. Net coins may be zero or negative. Ties break by puzzles solved
