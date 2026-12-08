@@ -307,6 +307,7 @@ export function MissionPage({
               {puzzle.lesson ? (
                 <CodeLesson
                   puzzle={puzzle}
+                  expandEditor={[3, 4, 5].includes(Number(id))}
                   code={
                     codeEdits[puzzle.id] ??
                     puzzleProgress?.draft ??

@@ -37,29 +37,38 @@ LESSONS = {
     (3, 2): Lesson(
         title="Verify a manifest fingerprint",
         concept="Hash prefixes and integrity checks",
-        objective="Return True when the first eight characters of digest match expected_prefix, ignoring case.",
-        explanation="Use prefix8(text) to take the first eight characters and lower(text) to normalize both sides. A short prefix is a screening clue. Integrity verification requires a trusted full digest.",
-        starter="prefix8(digest)",
-        recap="You composed two functions to compare a fingerprint prefix with a reference.",
+        objective="Return True only when both digest and mirror_digest have the trusted eight-character expected_prefix, ignoring case.",
+        explanation="Two sources recorded the fingerprint. Either can disagree with the reference independently. Use prefix8(text) to extract eight characters and lower(text) to compare without case. These prefix checks are for screening. Full integrity verification requires a trusted full digest.",
+        starter="reference = lower(expected_prefix)\nFalse",
+        recap="You normalized a shared reference and independently compared the prefix from each source.",
         hint_count=0,
     ),
     (4, 2): Lesson(
         title="Enforce the export policy",
         concept="Least privilege and Boolean checks",
-        objective="Return True only for an auditor with both the read and export bits set.",
-        explanation='The fixtures supply a role and Boolean flags decoded from a permission mask. Use role == "auditor" and require both read_bit and export_bit.',
-        starter='role == "auditor"',
-        recap="You required the named role and both permissions, denying requests with any missing condition.",
+        objective="Allow export only when both permission bits are set, the account is active, and the requester is an auditor or an analyst with approval.",
+        explanation="Use read_bit, export_bit, and account_active for the shared requirements. An auditor needs no approval. An analyst needs approval_logged. Group alternative conditions with parentheses and or. All other roles are denied.",
+        starter="has_permissions = read_bit and export_bit\nFalse",
+        recap="You applied shared account and permission checks to both eligible roles and required approval specifically for analysts.",
         hint_count=0,
     ),
     (5, 2): Lesson(
         title="Validate the incident timeline",
         concept="Incident response sequencing",
-        objective='Return True only when the stages are "isolate", "preserve", and "report" in that order and ticket_logged is True.',
-        explanation="Compare first, second, and third with the required labels and join the conditions with and. The final flag shows whether the report was recorded.",
-        starter='first == "isolate" and ticket_logged',
-        recap="You verified containment, evidence preservation, and reporting in order and checked that the report was logged.",
+        objective='Return True only for a logged timeline that starts with "isolate" and ends with "report". The middle stage must be "preserve" when evidence is required and "verify" otherwise.',
+        explanation="Use evidence_required to select the valid middle stage. You can compare the flag with False for the verification path. Combine the two paths with or, then require the shared stage order and ticket_logged using and.",
+        starter='starts_correctly = first == "isolate"\nFalse',
+        recap="You validated a conditional evidence-handling step along with the shared containment and reporting requirements.",
     ),
+}
+
+EXPORT_REQUEST = {
+    "role": "auditor", "read_bit": True, "export_bit": True,
+    "account_active": True, "approval_logged": False,
+}
+TIMELINE = {
+    "first": "isolate", "second": "preserve", "third": "report",
+    "evidence_required": True, "ticket_logged": True,
 }
 
 PUBLIC_CASES = {
@@ -71,18 +80,23 @@ PUBLIC_CASES = {
         ({"sender_domain": "vault-help.test", "reply_domain": "vault.test", "trusted_domain": "vault.test"}, False),
     ],
     (3, 2): [
-        ({"digest": "A812B9E0c5d4", "expected_prefix": "a812b9e0"}, True),
-        ({"digest": "c7c0a812b9e0", "expected_prefix": "A812B9E0"}, False),
+        ({"digest": "A812B9E0c5d4", "mirror_digest": "a812b9e00000", "expected_prefix": "a812b9e0"}, True),
+        ({"digest": "c7c0a812b9e0", "mirror_digest": "a812b9e00000", "expected_prefix": "A812B9E0"}, False),
+        ({"digest": "a812b9e01234", "mirror_digest": "c7c0a812b9e0", "expected_prefix": "A812B9E0"}, False),
     ],
     (4, 2): [
-        ({"role": "auditor", "read_bit": True, "export_bit": True}, True),
-        ({"role": "analyst", "read_bit": True, "export_bit": True}, False),
-        ({"role": "auditor", "read_bit": True, "export_bit": False}, False),
+        (EXPORT_REQUEST, True),
+        ({**EXPORT_REQUEST, "role": "analyst", "approval_logged": True}, True),
+        ({**EXPORT_REQUEST, "role": "analyst"}, False),
+        ({**EXPORT_REQUEST, "export_bit": False}, False),
+        ({**EXPORT_REQUEST, "account_active": False}, False),
     ],
     (5, 2): [
-        ({"first": "isolate", "second": "preserve", "third": "report", "ticket_logged": True}, True),
-        ({"first": "isolate", "second": "report", "third": "preserve", "ticket_logged": True}, False),
-        ({"first": "isolate", "second": "preserve", "third": "report", "ticket_logged": False}, False),
+        (TIMELINE, True),
+        ({**TIMELINE, "second": "verify", "evidence_required": False}, True),
+        ({**TIMELINE, "second": "verify"}, False),
+        ({**TIMELINE, "evidence_required": False}, False),
+        ({**TIMELINE, "ticket_logged": False}, False),
     ],
 }
 EXTRA_CASES = {
@@ -92,16 +106,18 @@ EXTRA_CASES = {
         ({"sender_domain": "office.test", "reply_domain": "fake-office.test", "trusted_domain": "office.test"}, False),
     ],
     (3, 2): [
-        ({"digest": "0af2b7e41c89", "expected_prefix": "0AF2B7E4"}, True),
-        ({"digest": "0af2b7e52c89", "expected_prefix": "0af2b7e4"}, False),
+        ({"digest": "0af2b7e41c89", "mirror_digest": "0AF2B7E4ffff", "expected_prefix": "0AF2B7E4"}, True),
+        ({"digest": "0af2b7e52c89", "mirror_digest": "0af2b7e52c89", "expected_prefix": "0af2b7e4"}, False),
     ],
     (4, 2): [
-        ({"role": "auditor", "read_bit": False, "export_bit": True}, False),
-        ({"role": "guest", "read_bit": False, "export_bit": False}, False),
+        ({**EXPORT_REQUEST, "role": "analyst", "approval_logged": True, "read_bit": False}, False),
+        ({**EXPORT_REQUEST, "role": "analyst", "approval_logged": True, "account_active": False}, False),
+        ({**EXPORT_REQUEST, "role": "guest", "approval_logged": True}, False),
     ],
     (5, 2): [
-        ({"first": "preserve", "second": "isolate", "third": "report", "ticket_logged": True}, False),
-        ({"first": "isolate", "second": "preserve", "third": "archive", "ticket_logged": True}, False),
+        ({**TIMELINE, "first": "report"}, False),
+        ({**TIMELINE, "third": "archive"}, False),
+        ({**TIMELINE, "second": "verify", "evidence_required": False, "ticket_logged": False}, False),
     ],
 }
 
@@ -130,7 +146,9 @@ def skipped_cases(key, error, status):
 def run_cases(key, code, *, final=False):
     deadline = time.monotonic() + EVALUATION_SECONDS
     names = PUBLIC_CASES[key][0][0].keys()
-    program = parse_program(code, names, LESSON_FUNCTIONS.get(key, ()), deadline)
+    program = parse_program(
+        code, names, LESSON_FUNCTIONS.get(key, ()), deadline, allow_or=key in {(4, 2), (5, 2)}
+    )
     cases = []
     for inputs, expected in PUBLIC_CASES[key]:
         debug = []

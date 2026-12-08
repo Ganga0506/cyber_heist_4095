@@ -111,7 +111,7 @@ DEMO_PUZZLES = [
     {
         "id": 1,
         "mission_id": 1,
-        "title": "Demo: Base64 Access Note",
+        "title": "Base64 Access Note",
         "description": "Demo puzzle. Decode one Base64 clue from a fictional note.",
         "puzzle_type": "encoding",
         "instructions": (
@@ -126,7 +126,7 @@ DEMO_PUZZLES = [
     {
         "id": 2,
         "mission_id": 1,
-        "title": "Demo: Message Header Cross-check",
+        "title": "Message Header Cross-check",
         "description": "Compare two fictional message headers with a trusted directory.",
         "puzzle_type": "forensics",
         "instructions": (
@@ -139,7 +139,7 @@ DEMO_PUZZLES = [
     {
         "id": 3,
         "mission_id": 2,
-        "title": "Demo: Follow the Gateway Route",
+        "title": "Follow the Gateway Route",
         "description": "Identify the matching route and join the gateway and upstream records by request ID.",
         "puzzle_type": "http",
         "instructions": (
@@ -168,7 +168,7 @@ DEMO_PUZZLES = [
     {
         "id": 4,
         "mission_id": 2,
-        "title": "Demo: Reconstruct the Successful Request",
+        "title": "Reconstruct the Successful Request",
         "description": "Correlate response and request logs and check the route's method and service.",
         "puzzle_type": "networking",
         "instructions": (
@@ -198,7 +198,7 @@ DEMO_PUZZLES = [
     {
         "id": 5,
         "mission_id": 3,
-        "title": "Demo: Recover the Cipher Label",
+        "title": "Recover the Cipher Label",
         "description": "Undo a keyed Caesar shift and reverse a recorded transformation.",
         "puzzle_type": "cryptography",
         "instructions": (
@@ -213,11 +213,11 @@ DEMO_PUZZLES = [
     {
         "id": 6,
         "mission_id": 3,
-        "title": "Demo: Manifest Fingerprint",
-        "description": "Check a case-insensitive prefix in a fictional digest.",
+        "title": "Manifest Fingerprint",
+        "description": "Cross-check the prefixes of two fictional digests.",
         "puzzle_type": "hashing",
         "instructions": (
-            "Use the console to compare precomputed fingerprint prefixes against a reference."
+            "Use the console to compare both fingerprint prefixes against a trusted reference."
         ),
         "answer": "vault",
         "points": 120,
@@ -226,7 +226,7 @@ DEMO_PUZZLES = [
     {
         "id": 7,
         "mission_id": 4,
-        "title": "Demo: Decode the Permission Mask",
+        "title": "Decode the Permission Mask",
         "description": "Apply a role and a least-privilege permission rule to four records.",
         "puzzle_type": "access-control",
         "instructions": (
@@ -249,8 +249,8 @@ DEMO_PUZZLES = [
     {
         "id": 8,
         "mission_id": 4,
-        "title": "Demo: Export Policy",
-        "description": "Check the role and two decoded permission flags.",
+        "title": "Export Policy",
+        "description": "Check permissions, account status, and role-specific approval.",
         "puzzle_type": "access-control",
         "instructions": (
             "Use the console to enforce a role and permission policy against fictional records."
@@ -262,7 +262,7 @@ DEMO_PUZZLES = [
     {
         "id": 9,
         "mission_id": 5,
-        "title": "Demo: Reconcile the Vault Manifest",
+        "title": "Reconcile the Vault Manifest",
         "description": "Match a decoded note and a routed response to separate manifest fields.",
         "puzzle_type": "integrated",
         "instructions": (
@@ -284,11 +284,11 @@ DEMO_PUZZLES = [
     {
         "id": 10,
         "mission_id": 5,
-        "title": "Demo: Incident Timeline",
-        "description": "Verify response stage order and confirm the reporting record.",
+        "title": "Incident Timeline",
+        "description": "Verify response order, evidence handling, and the reporting record.",
         "puzzle_type": "integrated",
         "instructions": (
-            "Use the console to validate the order and reporting flag of fictional response records."
+            "Use the console to validate the two response paths and their reporting records."
         ),
         "answer": "ISOLATE-PRESERVE-REPORT",
         "points": 150,

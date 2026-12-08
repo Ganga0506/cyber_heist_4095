@@ -83,7 +83,7 @@ def parse_source(code, deadline):
     return source, tree.body
 
 
-def parse_program(code, names, functions, deadline):
+def parse_program(code, names, functions, deadline, *, allow_or=False):
     source, body = parse_source(code, deadline)
     if len(body) > MAX_STATEMENTS:
         raise ConsoleRejected(f"Use at most {MAX_STATEMENTS} statements.")
@@ -109,14 +109,16 @@ def parse_program(code, names, functions, deadline):
                 operation, name = "result", None
             case _:
                 raise ConsoleRejected("Use local assignments, print(value), and a final expression or return.")
-        remaining -= 1 + validate_expression(value, source, known_names, functions, deadline, remaining - 1)
+        remaining -= 1 + validate_expression(
+            value, source, known_names, functions, deadline, remaining - 1, allow_or=allow_or
+        )
         program.append((operation, name, value))
         if operation == "assign":
             known_names.add(name)
     return program
 
 
-def validate_expression(expression, source, names, functions, deadline, budget):
+def validate_expression(expression, source, names, functions, deadline, budget, *, allow_or=False):
     pending = [(expression, 1)]
     count = 0
     while pending:
@@ -138,10 +140,12 @@ def validate_expression(expression, source, names, functions, deadline, budget):
                 pending.append((argument, depth + 1))
             case ast.Compare(left=left, ops=[ast.Eq()], comparators=[right]):
                 pending.extend(((left, depth + 1), (right, depth + 1)))
-            case ast.BoolOp(op=ast.And(), values=values):
+            case ast.BoolOp(op=op, values=values) if (
+                isinstance(op, ast.And) or (allow_or and isinstance(op, ast.Or))
+            ):
                 pending.extend((value, depth + 1) for value in values)
             case _:
-                raise ConsoleRejected(UNSUPPORTED)
+                raise ConsoleRejected(UNSUPPORTED + ("; this lesson also supports or" if allow_or else ""))
     return count
 
 
@@ -177,14 +181,15 @@ def evaluate(node, inputs, deadline):
             result = FUNCTIONS[name](value)
         case ast.Compare(left=left, ops=[ast.Eq()], comparators=[right]):
             result = evaluate(left, inputs, deadline) == evaluate(right, inputs, deadline)
-        case ast.BoolOp(op=ast.And(), values=values):
-            result = True
+        case ast.BoolOp(op=op, values=values):
+            stop_value = isinstance(op, ast.Or)
+            result = not stop_value
             for operand in values:
                 value = evaluate(operand, inputs, deadline)
                 if type(value) is not bool:
-                    raise ValueError("and needs Boolean operands")
-                if not value:
-                    result = False
+                    raise ValueError(f"{'or' if stop_value else 'and'} needs Boolean operands")
+                if value == stop_value:
+                    result = stop_value
                     break
         case _:
             raise ConsoleRejected(UNSUPPORTED)

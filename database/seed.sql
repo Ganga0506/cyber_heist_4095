@@ -59,17 +59,17 @@ UPDATE missions SET title = 'THE FINAL HEIST', description = 'Correlate earlier 
 
 -- Two demo puzzles for every mission.
 INSERT INTO puzzles (id, mission_id, title, description, puzzle_type, instructions, solution_hash, points, puzzle_order)
-SELECT 1, 1, 'Demo: Base64 Access Note', 'Demo puzzle. Decode one Base64 clue from a fictional note.', 'encoding', 'A fictional incident note contains this Base64 text: QUNDRVNTLVBPSU5ULUEx. Decode it and submit the plaintext exactly, using capital letters and hyphens.', '40bdad09932781c5305cb6d8320558de75dba3e20a2b6668540716d860377b26', 100, 1
+SELECT 1, 1, 'Base64 Access Note', 'Demo puzzle. Decode one Base64 clue from a fictional note.', 'encoding', 'A fictional incident note contains this Base64 text: QUNDRVNTLVBPSU5ULUEx. Decode it and submit the plaintext exactly, using capital letters and hyphens.', '40bdad09932781c5305cb6d8320558de75dba3e20a2b6668540716d860377b26', 100, 1
 WHERE NOT EXISTS (SELECT 1 FROM puzzles WHERE mission_id = 1 AND puzzle_order = 1);
 
-UPDATE puzzles SET title = 'Demo: Base64 Access Note', description = 'Demo puzzle. Decode one Base64 clue from a fictional note.', puzzle_type = 'encoding', instructions = 'A fictional incident note contains this Base64 text: QUNDRVNTLVBPSU5ULUEx. Decode it and submit the plaintext exactly, using capital letters and hyphens.', solution_hash = '40bdad09932781c5305cb6d8320558de75dba3e20a2b6668540716d860377b26' WHERE mission_id = 1 AND puzzle_order = 1;
+UPDATE puzzles SET title = 'Base64 Access Note', description = 'Demo puzzle. Decode one Base64 clue from a fictional note.', puzzle_type = 'encoding', instructions = 'A fictional incident note contains this Base64 text: QUNDRVNTLVBPSU5ULUEx. Decode it and submit the plaintext exactly, using capital letters and hyphens.', solution_hash = '40bdad09932781c5305cb6d8320558de75dba3e20a2b6668540716d860377b26' WHERE mission_id = 1 AND puzzle_order = 1;
 INSERT INTO puzzles (id, mission_id, title, description, puzzle_type, instructions, solution_hash, points, puzzle_order)
-SELECT 2, 1, 'Demo: Message Header Cross-check', 'Compare two fictional message headers with a trusted directory.', 'forensics', 'Use the console to check both header domains for an exact, case-insensitive match.', '4d88d8e149159dece508f9d4dbc460f362b6e2b366c87dc93fad34914c8341d1', 80, 2
+SELECT 2, 1, 'Message Header Cross-check', 'Compare two fictional message headers with a trusted directory.', 'forensics', 'Use the console to check both header domains for an exact, case-insensitive match.', '4d88d8e149159dece508f9d4dbc460f362b6e2b366c87dc93fad34914c8341d1', 80, 2
 WHERE NOT EXISTS (SELECT 1 FROM puzzles WHERE mission_id = 1 AND puzzle_order = 2);
 
-UPDATE puzzles SET title = 'Demo: Message Header Cross-check', description = 'Compare two fictional message headers with a trusted directory.', puzzle_type = 'forensics', instructions = 'Use the console to check both header domains for an exact, case-insensitive match.', solution_hash = '4d88d8e149159dece508f9d4dbc460f362b6e2b366c87dc93fad34914c8341d1' WHERE mission_id = 1 AND puzzle_order = 2;
+UPDATE puzzles SET title = 'Message Header Cross-check', description = 'Compare two fictional message headers with a trusted directory.', puzzle_type = 'forensics', instructions = 'Use the console to check both header domains for an exact, case-insensitive match.', solution_hash = '4d88d8e149159dece508f9d4dbc460f362b6e2b366c87dc93fad34914c8341d1' WHERE mission_id = 1 AND puzzle_order = 2;
 INSERT INTO puzzles (id, mission_id, title, description, puzzle_type, instructions, solution_hash, points, puzzle_order)
-SELECT 3, 2, 'Demo: Follow the Gateway Route', 'Identify the matching route and join the gateway and upstream records by request ID.', 'http', 'Route table (first exact method and path match wins):
+SELECT 3, 2, 'Follow the Gateway Route', 'Identify the matching route and join the gateway and upstream records by request ID.', 'http', 'Route table (first exact method and path match wins):
 GET /vault/status -> preview
 POST /vault/status -> vault-core
 POST /vault/check -> diagnostics
@@ -87,7 +87,7 @@ r17 | vault-core | 200 | KEY | 17
 Trace the POST to /vault/status, confirm the service and successful response, then assemble the access key as SCOPE-SERIES-SERIAL.', '5403266dbe3d2f610f776ddb1e4bebc5a2e50ea7780c1d7446b0ce4e4b284d36', 100, 1
 WHERE NOT EXISTS (SELECT 1 FROM puzzles WHERE mission_id = 2 AND puzzle_order = 1);
 
-UPDATE puzzles SET title = 'Demo: Follow the Gateway Route', description = 'Identify the matching route and join the gateway and upstream records by request ID.', puzzle_type = 'http', instructions = 'Route table (first exact method and path match wins):
+UPDATE puzzles SET title = 'Follow the Gateway Route', description = 'Identify the matching route and join the gateway and upstream records by request ID.', puzzle_type = 'http', instructions = 'Route table (first exact method and path match wins):
 GET /vault/status -> preview
 POST /vault/status -> vault-core
 POST /vault/check -> diagnostics
@@ -104,7 +104,7 @@ r17 | vault-core | 200 | KEY | 17
 
 Trace the POST to /vault/status, confirm the service and successful response, then assemble the access key as SCOPE-SERIES-SERIAL.', solution_hash = '5403266dbe3d2f610f776ddb1e4bebc5a2e50ea7780c1d7446b0ce4e4b284d36' WHERE mission_id = 2 AND puzzle_order = 1;
 INSERT INTO puzzles (id, mission_id, title, description, puzzle_type, instructions, solution_hash, points, puzzle_order)
-SELECT 4, 2, 'Demo: Reconstruct the Successful Request', 'Correlate response and request logs and check the route''s method and service.', 'networking', 'Routing policy: GET /status -> vault-core. POST /status -> diagnostics. GET /health -> monitor.
+SELECT 4, 2, 'Reconstruct the Successful Request', 'Correlate response and request logs and check the route''s method and service.', 'networking', 'Routing policy: GET /status -> vault-core. POST /status -> diagnostics. GET /health -> monitor.
 
 Gateway (request ID | route | span):
 a1 | GET /health | OPS2
@@ -123,7 +123,7 @@ a3 | vault-core | 200 | 7K2M
 Find the request that reached vault-core with status 200 and followed the routing policy. Build its trace reference as REQUEST-ID:SPAN:RECEIPT.', '840ac5039e893b8fd5fdcbdc70b108181a4ecc4220e04c457957193b24d7c130', 90, 2
 WHERE NOT EXISTS (SELECT 1 FROM puzzles WHERE mission_id = 2 AND puzzle_order = 2);
 
-UPDATE puzzles SET title = 'Demo: Reconstruct the Successful Request', description = 'Correlate response and request logs and check the route''s method and service.', puzzle_type = 'networking', instructions = 'Routing policy: GET /status -> vault-core. POST /status -> diagnostics. GET /health -> monitor.
+UPDATE puzzles SET title = 'Reconstruct the Successful Request', description = 'Correlate response and request logs and check the route''s method and service.', puzzle_type = 'networking', instructions = 'Routing policy: GET /status -> vault-core. POST /status -> diagnostics. GET /health -> monitor.
 
 Gateway (request ID | route | span):
 a1 | GET /health | OPS2
@@ -141,21 +141,21 @@ a3 | vault-core | 200 | 7K2M
 
 Find the request that reached vault-core with status 200 and followed the routing policy. Build its trace reference as REQUEST-ID:SPAN:RECEIPT.', solution_hash = '840ac5039e893b8fd5fdcbdc70b108181a4ecc4220e04c457957193b24d7c130' WHERE mission_id = 2 AND puzzle_order = 2;
 INSERT INTO puzzles (id, mission_id, title, description, puzzle_type, instructions, solution_hash, points, puzzle_order)
-SELECT 5, 3, 'Demo: Recover the Cipher Label', 'Undo a keyed Caesar shift and reverse a recorded transformation.', 'cryptography', 'The encoder reversed a six-letter label, then shifted each letter forward by a binary key.
+SELECT 5, 3, 'Recover the Cipher Label', 'Undo a keyed Caesar shift and reverse a recorded transformation.', 'cryptography', 'The encoder reversed a six-letter label, then shifted each letter forward by a binary key.
 Key: 0011 (place values 8, 4, 2, 1). Ciphertext: GLKFUR.
 Undo the shift with alphabet wraparound, then undo the reversal. Submit the original label.', '608738e4ac086c407df30170a91d0df99790ad277058b64cd8ee0b24cb29dfa3', 100, 1
 WHERE NOT EXISTS (SELECT 1 FROM puzzles WHERE mission_id = 3 AND puzzle_order = 1);
 
-UPDATE puzzles SET title = 'Demo: Recover the Cipher Label', description = 'Undo a keyed Caesar shift and reverse a recorded transformation.', puzzle_type = 'cryptography', instructions = 'The encoder reversed a six-letter label, then shifted each letter forward by a binary key.
+UPDATE puzzles SET title = 'Recover the Cipher Label', description = 'Undo a keyed Caesar shift and reverse a recorded transformation.', puzzle_type = 'cryptography', instructions = 'The encoder reversed a six-letter label, then shifted each letter forward by a binary key.
 Key: 0011 (place values 8, 4, 2, 1). Ciphertext: GLKFUR.
 Undo the shift with alphabet wraparound, then undo the reversal. Submit the original label.', solution_hash = '608738e4ac086c407df30170a91d0df99790ad277058b64cd8ee0b24cb29dfa3' WHERE mission_id = 3 AND puzzle_order = 1;
 INSERT INTO puzzles (id, mission_id, title, description, puzzle_type, instructions, solution_hash, points, puzzle_order)
-SELECT 6, 3, 'Demo: Manifest Fingerprint', 'Check a case-insensitive prefix in a fictional digest.', 'hashing', 'Use the console to compare precomputed fingerprint prefixes against a reference.', 'e6f0a1fbb43c89196dcfcbef85908f19ab4c5f7cc4f4c452284697757683d7ef', 120, 2
+SELECT 6, 3, 'Manifest Fingerprint', 'Cross-check the prefixes of two fictional digests.', 'hashing', 'Use the console to compare both fingerprint prefixes against a trusted reference.', 'e6f0a1fbb43c89196dcfcbef85908f19ab4c5f7cc4f4c452284697757683d7ef', 120, 2
 WHERE NOT EXISTS (SELECT 1 FROM puzzles WHERE mission_id = 3 AND puzzle_order = 2);
 
-UPDATE puzzles SET title = 'Demo: Manifest Fingerprint', description = 'Check a case-insensitive prefix in a fictional digest.', puzzle_type = 'hashing', instructions = 'Use the console to compare precomputed fingerprint prefixes against a reference.', solution_hash = 'e6f0a1fbb43c89196dcfcbef85908f19ab4c5f7cc4f4c452284697757683d7ef' WHERE mission_id = 3 AND puzzle_order = 2;
+UPDATE puzzles SET title = 'Manifest Fingerprint', description = 'Cross-check the prefixes of two fictional digests.', puzzle_type = 'hashing', instructions = 'Use the console to compare both fingerprint prefixes against a trusted reference.', solution_hash = 'e6f0a1fbb43c89196dcfcbef85908f19ab4c5f7cc4f4c452284697757683d7ef' WHERE mission_id = 3 AND puzzle_order = 2;
 INSERT INTO puzzles (id, mission_id, title, description, puzzle_type, instructions, solution_hash, points, puzzle_order)
-SELECT 7, 4, 'Demo: Decode the Permission Mask', 'Apply a role and a least-privilege permission rule to four records.', 'access-control', 'The four bits from left to right represent admin, export, write, read. A 1 grants that permission.
+SELECT 7, 4, 'Decode the Permission Mask', 'Apply a role and a least-privilege permission rule to four records.', 'access-control', 'The four bits from left to right represent admin, export, write, read. A 1 grants that permission.
 Find the auditor with read and export access and with neither admin nor write access.
 
 Role | permissions | encoded record tag
@@ -167,7 +167,7 @@ auditor | 1101 | 0100 0110 1000 0000
 Decode the matching tag. Each group is one decimal digit with place values 8, 4, 2, 1. Submit the four digits in order without spaces.', 'a1fb4e703a9ef1fa4936801721ff285a97ac85330856674412e054892afe6972', 100, 1
 WHERE NOT EXISTS (SELECT 1 FROM puzzles WHERE mission_id = 4 AND puzzle_order = 1);
 
-UPDATE puzzles SET title = 'Demo: Decode the Permission Mask', description = 'Apply a role and a least-privilege permission rule to four records.', puzzle_type = 'access-control', instructions = 'The four bits from left to right represent admin, export, write, read. A 1 grants that permission.
+UPDATE puzzles SET title = 'Decode the Permission Mask', description = 'Apply a role and a least-privilege permission rule to four records.', puzzle_type = 'access-control', instructions = 'The four bits from left to right represent admin, export, write, read. A 1 grants that permission.
 Find the auditor with read and export access and with neither admin nor write access.
 
 Role | permissions | encoded record tag
@@ -178,12 +178,12 @@ auditor | 1101 | 0100 0110 1000 0000
 
 Decode the matching tag. Each group is one decimal digit with place values 8, 4, 2, 1. Submit the four digits in order without spaces.', solution_hash = 'a1fb4e703a9ef1fa4936801721ff285a97ac85330856674412e054892afe6972' WHERE mission_id = 4 AND puzzle_order = 1;
 INSERT INTO puzzles (id, mission_id, title, description, puzzle_type, instructions, solution_hash, points, puzzle_order)
-SELECT 8, 4, 'Demo: Export Policy', 'Check the role and two decoded permission flags.', 'access-control', 'Use the console to enforce a role and permission policy against fictional records.', 'c5a62ce3fa7f6d86af0009389ccd815277691ea64da0c5c98e302bb13dd59248', 90, 2
+SELECT 8, 4, 'Export Policy', 'Check permissions, account status, and role-specific approval.', 'access-control', 'Use the console to enforce a role and permission policy against fictional records.', 'c5a62ce3fa7f6d86af0009389ccd815277691ea64da0c5c98e302bb13dd59248', 90, 2
 WHERE NOT EXISTS (SELECT 1 FROM puzzles WHERE mission_id = 4 AND puzzle_order = 2);
 
-UPDATE puzzles SET title = 'Demo: Export Policy', description = 'Check the role and two decoded permission flags.', puzzle_type = 'access-control', instructions = 'Use the console to enforce a role and permission policy against fictional records.', solution_hash = 'c5a62ce3fa7f6d86af0009389ccd815277691ea64da0c5c98e302bb13dd59248' WHERE mission_id = 4 AND puzzle_order = 2;
+UPDATE puzzles SET title = 'Export Policy', description = 'Check permissions, account status, and role-specific approval.', puzzle_type = 'access-control', instructions = 'Use the console to enforce a role and permission policy against fictional records.', solution_hash = 'c5a62ce3fa7f6d86af0009389ccd815277691ea64da0c5c98e302bb13dd59248' WHERE mission_id = 4 AND puzzle_order = 2;
 INSERT INTO puzzles (id, mission_id, title, description, puzzle_type, instructions, solution_hash, points, puzzle_order)
-SELECT 9, 5, 'Demo: Reconcile the Vault Manifest', 'Match a decoded note and a routed response to separate manifest fields.', 'integrated', 'Recover the access note from Mission 1 and assemble the vault-core POST key from Mission 2. The manifest stores their final segments as checksums.
+SELECT 9, 5, 'Reconcile the Vault Manifest', 'Match a decoded note and a routed response to separate manifest fields.', 'integrated', 'Recover the access note from Mission 1 and assemble the vault-core POST key from Mission 2. The manifest stores their final segments as checksums.
 
 KEY SERIAL | NOTE SUFFIX | ARCHIVE BAY
 18 | A1 | west
@@ -193,7 +193,7 @@ KEY SERIAL | NOTE SUFFIX | ARCHIVE BAY
 Use both checksums to identify the archive bay. Submit the bay, full access note, and full response key in that order, separated by colons.', '68a55b4e9da6ce58e47cf4a42bce7601b2034051056ef561849d9c3f6d1f42d3', 150, 1
 WHERE NOT EXISTS (SELECT 1 FROM puzzles WHERE mission_id = 5 AND puzzle_order = 1);
 
-UPDATE puzzles SET title = 'Demo: Reconcile the Vault Manifest', description = 'Match a decoded note and a routed response to separate manifest fields.', puzzle_type = 'integrated', instructions = 'Recover the access note from Mission 1 and assemble the vault-core POST key from Mission 2. The manifest stores their final segments as checksums.
+UPDATE puzzles SET title = 'Reconcile the Vault Manifest', description = 'Match a decoded note and a routed response to separate manifest fields.', puzzle_type = 'integrated', instructions = 'Recover the access note from Mission 1 and assemble the vault-core POST key from Mission 2. The manifest stores their final segments as checksums.
 
 KEY SERIAL | NOTE SUFFIX | ARCHIVE BAY
 18 | A1 | west
@@ -202,10 +202,10 @@ KEY SERIAL | NOTE SUFFIX | ARCHIVE BAY
 
 Use both checksums to identify the archive bay. Submit the bay, full access note, and full response key in that order, separated by colons.', solution_hash = '68a55b4e9da6ce58e47cf4a42bce7601b2034051056ef561849d9c3f6d1f42d3' WHERE mission_id = 5 AND puzzle_order = 1;
 INSERT INTO puzzles (id, mission_id, title, description, puzzle_type, instructions, solution_hash, points, puzzle_order)
-SELECT 10, 5, 'Demo: Incident Timeline', 'Verify response stage order and confirm the reporting record.', 'integrated', 'Use the console to validate the order and reporting flag of fictional response records.', 'fc4831346e612deb173ee1567717343aecf4db92b1e6e09b3f65993cf28fcbb0', 150, 2
+SELECT 10, 5, 'Incident Timeline', 'Verify response order, evidence handling, and the reporting record.', 'integrated', 'Use the console to validate the two response paths and their reporting records.', 'fc4831346e612deb173ee1567717343aecf4db92b1e6e09b3f65993cf28fcbb0', 150, 2
 WHERE NOT EXISTS (SELECT 1 FROM puzzles WHERE mission_id = 5 AND puzzle_order = 2);
 
-UPDATE puzzles SET title = 'Demo: Incident Timeline', description = 'Verify response stage order and confirm the reporting record.', puzzle_type = 'integrated', instructions = 'Use the console to validate the order and reporting flag of fictional response records.', solution_hash = 'fc4831346e612deb173ee1567717343aecf4db92b1e6e09b3f65993cf28fcbb0' WHERE mission_id = 5 AND puzzle_order = 2;
+UPDATE puzzles SET title = 'Incident Timeline', description = 'Verify response order, evidence handling, and the reporting record.', puzzle_type = 'integrated', instructions = 'Use the console to validate the two response paths and their reporting records.', solution_hash = 'fc4831346e612deb173ee1567717343aecf4db92b1e6e09b3f65993cf28fcbb0' WHERE mission_id = 5 AND puzzle_order = 2;
 -- Sample progress. These statuses are hand-written snapshots.
 -- They are not produced by a finished unlock rule.
 -- One sample follows mission order. Another leaves missions 3 and 4

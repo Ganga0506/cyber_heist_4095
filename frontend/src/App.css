@@ -690,6 +690,11 @@ thead th:last-child {
   font: 1rem monospace;
   resize: vertical;
 }
+.code-lesson textarea.expanding-editor {
+  field-sizing: content;
+  min-height: calc(4lh + 1.5rem + 2px);
+  resize: none;
+}
 .code-lesson .evidence pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

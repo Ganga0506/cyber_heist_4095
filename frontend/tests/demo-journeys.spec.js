@@ -182,9 +182,17 @@ for (const username of ["demo.reader", "demo.player"]) {
     await expect(page.getByText("Congratulations! THE PERIMETER is unlocked.")).toBeVisible();
     const answersByMission = [
       ["PERIM-KEY-17", "a3:C82F:7K2M"],
-      ["ORCHID", "lower(prefix8(digest)) == lower(expected_prefix)"],
-      ["2468", 'role == "auditor" and read_bit and export_bit'],
-      ["north:ACCESS-POINT-A1:PERIM-KEY-17", 'first == "isolate" and second == "preserve" and third == "report" and ticket_logged'],
+      ["ORCHID", `reference = lower(expected_prefix)
+primary_matches = lower(prefix8(digest)) == reference
+mirror_matches = lower(prefix8(mirror_digest)) == reference
+primary_matches and mirror_matches`],
+      ["2468", `has_permissions = read_bit and export_bit
+eligible_role = role == "auditor" or (role == "analyst" and approval_logged)
+account_active and has_permissions and eligible_role`],
+      ["north:ACCESS-POINT-A1:PERIM-KEY-17", `preserve_path = evidence_required and second == "preserve"
+verify_path = evidence_required == False and second == "verify"
+starts_and_ends = first == "isolate" and third == "report"
+starts_and_ends and ticket_logged and (preserve_path or verify_path)`],
     ];
     const nextTitles = ["THE PERIMETER", "THE ENCRYPTION LAYER", "INSIDE THE SYSTEM", "THE FINAL HEIST"];
     for (const [index, [first, second]] of answersByMission.entries()) {
@@ -213,7 +221,14 @@ for (const username of ["demo.reader", "demo.player"]) {
         await expectPuzzleButtons(page, ["Submit answer again"], null);
       } else {
         await expectPuzzleButtons(page, ["Submit code", ...codeExtras], "Submit code");
-        await editor.fill(index === 1 ? `print("<em>fingerprint</em>")\nresult = ${second}\nreturn result` : second);
+        if (index === 1) {
+          const initialHeight = (await editor.boundingBox()).height;
+          await editor.fill(Array(10).fill("reference = lower(expected_prefix)").join("\n"));
+          expect((await editor.boundingBox()).height).toBeGreaterThan(initialHeight);
+          await editor.fill("False");
+          expect((await editor.boundingBox()).height).toBeCloseTo(initialHeight);
+        }
+        await editor.fill(index === 1 ? `print("<em>fingerprint</em>")\n${second}` : second);
         await page.getByRole("button", { name: "Run tests" }).click();
         if (index === 1) {
           const debug = page.getByLabel("Debug output").first();
