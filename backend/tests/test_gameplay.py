@@ -428,3 +428,20 @@ def test_new_hint_purchase_lowers_rank(client, mission_id, puzzle_id):
     assert after["me"]["rank"] > before["me"]["rank"]
     assert after["me"]["rank_up_message"] == "Solve your next puzzle to rank up."
     assert all(set(entry) == {"rank", "username", "puzzles_solved"} for entry in after["entries"])
+
+
+@pytest.mark.parametrize(("mission_id", "puzzle_id", "price"), [
+    (1, 1, 3), (3, 5, 6), (4, 7, 6),
+])
+def test_hint_purchase_rejects_unexpected_fields(client, seeded_session, mission_id, puzzle_id, price):
+    headers = new_agent(client)
+    reach_mission(client, headers, mission_id)
+    assert client.post(f"/api/missions/{mission_id}/start", headers=headers).status_code == 200
+    path = f"/api/puzzles/{puzzle_id}/hints/1"
+    balance = client.get("/api/me/progress", headers=headers).json()["coins"]
+    for unexpected in ({"price": 0}, {"hint": "free"}):
+        assert client.post(path, headers=headers, json=unexpected).status_code == 422
+    assert client.get("/api/me/progress", headers=headers).json()["coins"] == balance
+    user_id = client.get("/api/me", headers=headers).json()["id"]
+    assert seeded_session.query(HintPurchase).filter_by(user_id=user_id, puzzle_id=puzzle_id).count() == 0
+    assert client.post(path, headers=headers).json()["coins"] == balance - price
