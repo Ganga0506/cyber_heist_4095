@@ -1,6 +1,6 @@
 ﻿:root {
   --font-sans: Inter, "Segoe UI", sans-serif;
-  --font-mono: Menlo, Monaco, SFMono-Regular, Consolas, "DejaVu Sans Mono", monospace;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
   font-family: var(--font-sans);
   color: #e9edf4;
   background: #0b0e14;

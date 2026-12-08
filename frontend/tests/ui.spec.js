@@ -1,4 +1,13 @@
 import { test, expect } from "@playwright/test";
+
+async function expectSharedMono(page, locator) {
+  const fontStack = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim(),
+  );
+  expect(fontStack).toMatch(/^ui-monospace,.*monospace$/);
+  await expect(locator).toHaveCSS("font-family", fontStack);
+}
+
 async function mockGame(page, { coding = false, returning = false, rival = false } = {}) {
   let started = rival,
     solved = returning ? [1, 2] : rival ? [1] : [],
@@ -781,8 +790,8 @@ test("prologue map and controls clear the dock at laptop heights", async ({ page
   const heading = page.getByRole("heading", { name: "The city went silent" });
   await expect(heading).toBeFocused();
   await expect(heading).toHaveCSS("outline-style", "none");
-  await expect(page.locator(".story-channel span")).toHaveCSS("font-family", /^Menlo,/);
-  await expect(page.locator(".story-copy .stage-kicker")).toHaveCSS("font-family", /^Menlo,/);
+  await expectSharedMono(page, page.locator(".story-channel span"));
+  await expectSharedMono(page, page.locator(".story-copy .stage-kicker"));
 
   if (page.viewportSize().width > 390) {
     const map = page.locator(".story-city-map");
@@ -897,7 +906,7 @@ test("landing terminal types once without shifting and stays readable in reduced
   expect(await body.evaluate((node) => node.getBoundingClientRect().height)).toBe(height);
   await page.setViewportSize({ width: page.viewportSize().width === 390 ? 390 : 1440, height: 760 });
   await expect(lines.nth(4)).toContainText("Awaiting agent input");
-  await expect(lines.nth(0)).toHaveCSS("font-family", /^Menlo,/);
+  await expectSharedMono(page, lines.nth(0));
   await noOverflow(page);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
