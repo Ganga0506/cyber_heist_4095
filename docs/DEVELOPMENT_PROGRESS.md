@@ -4,10 +4,28 @@ Team 5: Ganga Nomika Mahesh, Eshita Srivastava, Sushma Meghana Karri
 
 Course: CSE 4095 Agentic Programming
 
-The Week 1/early Week 2 sections below are historical. See the current MVP update
+The earlier milestone sections below are historical. See the current status
 and [API contract](API_CONTRACT.md) for implemented behavior.
 
-## Current playable MVP
+## Current status (December 2026)
+
+- Five playable missions and ten puzzles unlock in order 1 -> 2 -> 3 -> 4 -> 5.
+  Coding lessons use a bounded expression editor; text puzzles use answer forms.
+  Every puzzle has three sequential hints, and solved puzzles allow practice
+  resubmission without another reward.
+- Players have accounts, saved progress and coding drafts, a world map, a
+  per-account story prologue with replay, Relay's mission cards and puzzle
+  notes, and completion and unlock messages. The landing page has a typed
+  terminal panel.
+- First solves earn puzzle coins, mission completion earns a one-time bonus,
+  and purchased hints spend wallet coins. The leaderboard ranks by net coins
+  internally but displays only rank, username, and puzzles solved, plus
+  private rank guidance for the signed-in player.
+- Password accounts use Argon2id and revocable eight-hour bearer sessions.
+  The backend tests, frontend build, and full Playwright suite are the current
+  local verification commands; deployment acceptance remains open in TODO.md.
+
+## Earlier playable MVP milestones (November–December 2026)
 
 - Task 4 completed November 17, 2026: rebuilt the frontend with separate hash
   routes for mission control, login, registration, mission play, and leaderboard;

@@ -14,7 +14,7 @@ manual browser/keyboard/mobile acceptance remains below.
 
 ## 1. Agree on the contract and verify setup
 
-- [ ] Review the implemented endpoints and fields in `docs/API_CONTRACT.md` together.
+- [x] Review the implemented endpoints and fields in `docs/API_CONTRACT.md` together.
 - [x] Implement the original MVP route (1 -> 2 -> 5) and retain its unlocked Mission 5 access when upgrading existing players.
 - [x] Implement the documented bearer-token authentication and validation limits.
 - [ ] Verify `backend/requirements.txt` installs in a fresh environment; resolve any unavailable package names or versions.
@@ -81,7 +81,7 @@ keyboard skip navigation, guest route guards, map selection, and horizontal over
 - [x] Refresh, log in again if needed, and verify saved puzzle/mission progress.
 - [x] Verify repeat answers do not inflate leaderboard totals.
 - [x] Verify a second account cannot read or modify another player's progress.
-- [x] Run `python -m pytest` in `backend` (26 passed) and `npm run build` in `frontend`.
+- [x] Run `python -m pytest` in `backend` and `npm run build` in `frontend` (November 16, 2026 snapshot: 26 backend tests passed).
 - [x] Update README, progress notes, and contract to match the implemented behavior.
 
 ## 6. Interactive coding and learning progression (Mission 1)
@@ -93,8 +93,8 @@ keyboard skip navigation, guest route guards, map selection, and horizontal over
 - [x] Restrict the interpreter to lesson inputs and predefined functions, with source and syntax limits. Expressions have no access to files, network, processes, or player records and cannot use loops.
 - [x] Show test inputs, expected and actual outputs, and syntax or evaluation errors.
 - [x] Check additional cases on submission and apply scoring and unlocks on the server.
-- [x] Save per-account drafts and track learned concepts through solved lessons.
-- [x] Show solved-lesson explanations and a mission recap, with replay from starter code.
+- [x] Save per-account coding drafts and associate lesson concepts with solved puzzle progress.
+- [x] Show solved-lesson explanations and a mission recap, with a Reset to starter expression action.
 - [x] Verify editing, failed tests, draft resume, successful submissions, and Mission 2 unlock through automated tests.
 
 ## 7. Production security
@@ -135,7 +135,7 @@ See [the console security runbook](docs/CONSOLE_SECURITY.md).
 - [x] Use one guide panel with clickable terms, related concepts, and a return to the puzzle overview.
 - [x] Link to GeeksforGeeks and primary references that open in new tabs.
 - [x] Keep the answer console visible beside an expandable Cyber guide, preserving pending answers, code drafts, and test results.
-- [x] Remove robot narration and keep the story prologue readable as text.
+- [x] Replace the old robot narration with Relay's readable story prologue and puzzle notes.
 - [x] Verify topic navigation and that console input and test results survive opening the guide in desktop and mobile browser tests.
 
 ## 10. Demo readiness and security acceptance
@@ -173,9 +173,9 @@ See [the console security runbook](docs/CONSOLE_SECURITY.md).
 - [x] **Security — `backend/tests/test_demo_security.py`.** Cover authentication and form-input defenses, console rejection and resource limits, plain-text output at the API boundary, cross-account access controls, and score integrity. Use inert test inputs and assert safe responses and unchanged state on rejection.
 - [x] **API and puzzles — `backend/tests/test_demo_api.py`.** Exercise application endpoints, including disabled feature responses, and use the existing provider fixture tests for enabled flows. Cover correct, wrong, unusual, and oversized submissions on every playable puzzle. Verify mission progression, scoring, and the newly playable Mission 3 and 4 fixtures.
 - [x] **User experience — `frontend/tests/demo-journeys.spec.js`.** Follow two independent demo users through registration, sign-in, all playable missions, hints, guide/console switching, completion, refresh/resume, and logout. Check feedback, keyboard use, and desktop/mobile layouts against a live local API.
-- [x] **Leaderboard — `backend/tests/test_demo_leaderboard.py`.** Start with an empty leaderboard. Register multiple fresh users, earn different scores via the normal gameplay endpoints, and verify ranks, ties, and displayed totals. Confirm wrong answers, repeats, and concurrent submissions cannot inflate scores or expose private account fields.
+- [x] **Leaderboard — `backend/tests/test_demo_leaderboard.py`.** Start with an empty leaderboard. Register multiple fresh users, earn different scores via the normal gameplay endpoints, and verify ranks, ties, and private rank guidance without exposing coin totals. Confirm wrong answers, repeats, and concurrent submissions cannot inflate scores or expose private account fields.
 - [x] Run all four suites with disposable databases, synthetic accounts, and isolated browser state. Fixture teardown removes temporary accounts, scores, and databases, including after failures.
-- [x] Document the test commands in [README.md](README.md#run-the-demo-acceptance-suites). The current local verification passes 84 backend tests, 22 browser tests, and the frontend production build.
+- [x] Document the test commands in [README.md](README.md#running-tests). December 1, 2026 snapshot: 84 backend tests, 22 browser tests, and the frontend production build passed.
 - [ ] Record a final acceptance run against the deployed demo configuration once staging is available.
 
 ## 11. Classroom launch and production review
@@ -184,7 +184,7 @@ See [the console security runbook](docs/CONSOLE_SECURITY.md).
 - [ ] Configure the confirmed school public IP addresses in `CYBERHEIST_CLASSROOM_NETWORKS`. Rehearse 60 students through the actual HTTPS proxy, verify that the API sees the school addresses, and check peak login latency, retries, console use, and SQLite contention. Remove the allowance after the demo.
 - [ ] Before open registration, verify email ownership before recovery or letting an address reserve a Google identity. Plan migration for existing accounts and reverify changed addresses. For the classroom demo, restrict entry to the class and keep recovery disabled until ownership and mail delivery are verified.
 - [x] Require sign-in for the production leaderboard API and limit the response to 100 ordered entries. Keep email addresses and private account fields out of rankings.
-- [ ] Confirm which student aliases may appear on the authenticated leaderboard. Add pagination or a private personal-rank view if the launch audience exceeds 100, and measure query performance on representative data.
+- [ ] Confirm which student aliases may appear on the authenticated leaderboard. The private personal-rank view already works beyond the first 100 entries; consider pagination and measure query performance on representative data.
 - [x] Run CI after pushes to `main` and add the desktop and mobile Playwright suite to the existing frontend, backend, dependency, and secret checks.
 - [ ] Set required checks on the release branch in GitHub and confirm a green workflow run on the release commit.
 - [ ] Deploy to private HTTPS staging first. Serve only the built frontend, keep the API and database private, confirm the proxy trust chain and limits, and enable only the identity features tested with approved provider credentials.
@@ -198,7 +198,7 @@ See [the console security runbook](docs/CONSOLE_SECURITY.md).
 - [x] Teach a named concept in every mission and update guides and existing hints to match.
 - [x] Refresh existing catalogs while preserving progress, scores, and drafts.
 - [x] Review parameter binding, evaluator limits and isolation, draft ownership, and scoring for the expanded console.
-- [x] Verify the refreshed campaign and its console controls through the API and browser journeys. Local verification passed 95 backend tests, 30 desktop and mobile browser tests, and the production frontend build.
+- [x] Verify the refreshed campaign and its console controls through the API and browser journeys. December 5, 2026 snapshot: 95 backend tests, 30 desktop and mobile browser tests, and the production frontend build passed.
 - [x] Remove ready-to-submit answers from mission briefings. Require players to derive answers from evidence and verify that the public puzzle text omits the accepted strings.
 
 The deployment checks for edge quotas, alerts, and the live console shutdown drill remain tracked in Sections 7, 10, and 11.
@@ -211,4 +211,4 @@ The deployment checks for edge quotas, alerts, and the live console shutdown dri
 - [ ] Decide whether timers, a separate simulated terminal, or attempt history are needed.
 - [x] Evaluate persistent sign-in and document expiry, revocation, and CSRF protections in [Production security](docs/PRODUCTION_SECURITY.md#persistent-browser-session-evaluation).
 - [ ] Implement and verify the documented same-origin browser session cookie on HTTPS staging.
-- [ ] Plan deployment configuration, HTTPS, abuse controls, and production authentication before publishing.
+- [ ] Complete deployment configuration, HTTPS, abuse controls, and production authentication before publishing.
