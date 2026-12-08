@@ -23,6 +23,17 @@ async function expectPuzzleButtons(page, names, primary) {
   await expect(actions.locator("button.primary")).toHaveText(primary ? [primary] : []);
 }
 
+async function buyFirstHint(page, secondPrice, expectedText) {
+  const shop = page.getByRole("region", { name: "Hint shop" });
+  await expect(shop.locator(".hint-cards > li")).toHaveCount(3);
+  const wallet = shop.locator(".hint-shop-heading .coin-amount");
+  const before = Number((await wallet.getAttribute("aria-label")).split(" ")[0]);
+  await expect(shop.getByRole("button", { name: `Buy hint 2 for ${secondPrice} coins` })).toBeDisabled();
+  await shop.getByRole("button", { name: "Buy hint 1 for 6 coins" }).click();
+  await expect(shop.locator(".hint-owned")).toContainText(expectedText);
+  await expect(wallet).toHaveAttribute("aria-label", `${before - 6} coins`);
+}
+
 // Bind before announcing the port so parallel workers always get distinct listeners.
 const serverScript = `
 import socket
@@ -199,6 +210,15 @@ starts_and_ends and ticket_logged and (preserve_path or verify_path)`],
       const title = nextTitles[index];
       await page.getByRole("link", { name: `Go to ${title}` }).click();
       await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+      if (index === 1 || index === 2) {
+        await buyFirstHint(
+          page,
+          index === 1 ? 11 : 12,
+          index === 1
+            ? "The binary key's set bits determine how far the letters moved."
+            : "Start by keeping only the auditor rows, then check each row's permission bits.",
+        );
+      }
       const answer = page.getByLabel("Submit your answer");
       await expectPuzzleButtons(page, ["Submit answer"], "Submit answer");
       await expect(page.locator(".puzzle-actions").getByRole("button", { name: "Save draft" })).toHaveCount(0);
@@ -214,6 +234,15 @@ starts_and_ends and ticket_logged and (preserve_path or verify_path)`],
       await expectPuzzleButtons(page, ["Submit answer again", "Next puzzle →"], "Next puzzle →");
       await page.getByRole("button", { name: "Next puzzle" }).click();
       await expect(page.getByText("PUZZLE 2 OF 2")).toBeVisible();
+      if (index === 1 || index === 2) {
+        await buyFirstHint(
+          page,
+          12,
+          index === 1
+            ? "Both recorded fingerprints need to agree with the same trusted reference."
+            : "Decide which conditions every account needs and which only some roles need.",
+        );
+      }
       if (index === 0) {
         await expectPuzzleButtons(page, ["Submit answer"], "Submit answer");
         await answer.fill(second);

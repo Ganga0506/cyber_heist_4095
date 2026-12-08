@@ -9,7 +9,7 @@ import sqlite3
 from datetime import timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Body, Depends, HTTPException, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func
@@ -442,7 +442,8 @@ def coin_balance(db, user_id):
 
 
 @router.post("/puzzles/{puzzle_id}/hints/{number}")
-def buy_hint(puzzle_id: int, number: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def buy_hint(puzzle_id: int, number: int, body: RequestBody | None = Body(default=None),
+             user: User = Depends(current_user), db: Session = Depends(get_db)):
     puzzle, mission, _, best = started_puzzle(db, user, puzzle_id)
     if lesson_for(puzzle):
         check_lesson_order(db, puzzle, mission, best)

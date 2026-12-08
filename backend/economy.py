@@ -30,6 +30,30 @@ CHALLENGES = {
          "Use the request ID to find the matching gateway entry.",
          "Confirm the route, then join the request ID, gateway span, and upstream receipt with colons."),
     ),
+    (3, 1): (
+        16, (6, 11, 17),
+        ("The binary key's set bits determine how far the letters moved.",
+         "Add only the place values marked one, then move letters backward.",
+         "Undo that shift with alphabet wraparound before reversing the intermediate text."),
+    ),
+    (3, 2): (
+        16, (6, 12, 17),
+        ("Both recorded fingerprints need to agree with the same trusted reference.",
+         "Compare the opening eight characters of each digest, ignoring letter case.",
+         "Normalize the reference once, check both sources separately, and require both matches."),
+    ),
+    (4, 1): (
+        17, (6, 12, 18),
+        ("Start by keeping only the auditor rows, then check each row's permission bits.",
+         "Check the auditor rows against both required and forbidden permissions.",
+         "Decode each group of the matching record tag using binary place values."),
+    ),
+    (4, 2): (
+        17, (6, 12, 19),
+        ("Decide which conditions every account needs and which only some roles need.",
+         "An auditor qualifies directly; an analyst also needs recorded approval.",
+         "Group the eligible role paths, then require the shared account and permission checks."),
+    ),
     (5, 1): (
         18, (7, 13, 19),
         ("You need one token from each earlier mission.",

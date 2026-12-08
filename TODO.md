@@ -130,7 +130,7 @@ See [the console security runbook](docs/CONSOLE_SECURITY.md).
 
 ## 9. Puzzle guides and answer console
 
-- [ ] Missions 3 and 4 intentionally have no hints until their puzzle content is final.
+- [x] Add three progressive hints to each Mission 3 and 4 puzzle after finalizing their content.
 - [x] Add tutorial-style guides with prerequisites, steps, and worked examples for all seeded puzzles and both coding lessons.
 - [x] Use one guide panel with clickable terms, related concepts, and a return to the puzzle overview.
 - [x] Link to GeeksforGeeks and primary references that open in new tabs.
@@ -208,7 +208,7 @@ The deployment checks for edge quotas, alerts, and the live console shutdown dri
 ## Later
 
 - [x] Make missions 3 and 4 playable, update existing catalogs, and require both before Mission 5 for new players.
-- [ ] Decide whether hints, timers, a simulated terminal, or attempt history are needed.
+- [ ] Decide whether timers, a separate simulated terminal, or attempt history are needed.
 - [x] Evaluate persistent sign-in and document expiry, revocation, and CSRF protections in [Production security](docs/PRODUCTION_SECURITY.md#persistent-browser-session-evaluation).
 - [ ] Implement and verify the documented same-origin browser session cookie on HTTPS staging.
 - [ ] Plan deployment configuration, HTTPS, abuse controls, and production authentication before publishing.
