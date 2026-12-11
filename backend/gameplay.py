@@ -20,7 +20,7 @@ from database import get_db
 from console_expression import MAX_SOURCE_CHARS, ConsoleRejected, ConsoleSyntaxError, ConsoleTimeout, check_source
 from console_guard import console_gate
 from models import AccountMfa, AuthSession, HintPurchase, LessonDraft, Mission, Puzzle, PuzzleAttempt, User, UserProgress, utc_now
-from economy import challenge, puzzle_reward_totals
+from economy import challenge, daily_reward_totals, puzzle_reward_totals
 from learning import lesson_for, lesson_key, run_cases, skipped_cases
 from mfa import accept_factor
 from schemas import PlayerProgress, ProgressItem
@@ -438,7 +438,10 @@ def coin_balance(db, user_id):
     completed = completed_mission_progress(db).filter(UserProgress.user_id == user_id).count()
     rewards = puzzle_reward_totals(db, user_id).one_or_none()
     spent = db.query(func.coalesce(func.sum(HintPurchase.price), 0)).filter_by(user_id=user_id).scalar()
-    return STARTING_COINS + completed * MISSION_COIN_REWARD + (rewards.coins if rewards else 0) - spent
+    daily = daily_reward_totals(db, user_id).one_or_none()
+    daily_coins = (daily.coins or 0) if daily else 0
+    earned = (rewards.coins if rewards else 0) + daily_coins
+    return STARTING_COINS + completed * MISSION_COIN_REWARD + earned - spent
 
 
 @router.post("/puzzles/{puzzle_id}/hints/{number}")

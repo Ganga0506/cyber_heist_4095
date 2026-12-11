@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { MissionMap } from "../components/MissionMap";
+import { DailyPuzzle } from "../components/DailyPuzzle";
 import {
   missionActions,
   missionLabels,
@@ -7,7 +8,7 @@ import {
   nextMission,
 } from "../campaign";
 
-export function Dashboard({ missions, progress, loading }) {
+export function Dashboard({ missions, progress, loading, token, refresh, perform }) {
   const next = nextMission(progress);
   const [selectedId, setSelectedId] = useState(null);
   const detailHeading = useRef(null);
@@ -36,6 +37,7 @@ export function Dashboard({ missions, progress, loading }) {
   const solved = saved?.puzzles.filter((p) => p.solved).length || 0;
   return (
     <>
+      <DailyPuzzle key={token} token={token} refresh={refresh} perform={perform} />
       {missions.length > 0 && (
         <section className="campaign-strip" aria-label="Mission selection">
           <div className="campaign-heading">

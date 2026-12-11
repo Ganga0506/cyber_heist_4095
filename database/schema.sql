@@ -59,6 +59,20 @@ CREATE TABLE IF NOT EXISTS puzzle_attempts (
     CHECK (is_correct = 1 OR points_earned = 0)
 );
 
+CREATE TABLE IF NOT EXISTS daily_puzzles (
+    day DATE PRIMARY KEY NOT NULL,
+    content JSON NOT NULL,
+    reward INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS daily_puzzle_progress (
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    day DATE NOT NULL REFERENCES daily_puzzles(day),
+    hint_used BOOLEAN NOT NULL DEFAULT 0,
+    coins_awarded INTEGER,
+    PRIMARY KEY (user_id, day)
+);
+
 CREATE TABLE IF NOT EXISTS hint_purchases (
     user_id INTEGER NOT NULL REFERENCES users (id),
     puzzle_id INTEGER NOT NULL REFERENCES puzzles (id),

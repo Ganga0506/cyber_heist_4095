@@ -205,6 +205,14 @@ The deployment checks for edge quotas, alerts, and the live console shutdown dri
 
 - [x] Support bounded multiline code and per-test print output in the lesson console. Verify public debug output, private-case isolation, and grading.
 
+## 13. Honors conversion: Daily Puzzle
+
+- [x] Give signed-in players a Daily Puzzle dashboard button that opens a dismissible popup over a blurred background. Include the puzzle, answer submission, and one optional hint. No guide or coding required.
+- [x] Rotate through rules for beginner CS and cybersecurity concepts. Generate and save randomized clues and answer choices in FastAPI so everyone gets the same puzzle for the UTC day, including after a restart.
+- [x] Award 5 coins on regular days or 10 on randomly selected bonus days. Using the single hint reduces the respective rewards to 2 or 5 coins.
+- [x] Allow unlimited wrong answers and persist hint use and completion by account across devices. Keep solutions on the server and block replay and duplicate awards after completion.
+- [x] Verify daily rollover, answer feedback, hint penalties, and account-wide completion through the normal game flow.
+
 ## Later
 
 - [x] Make missions 3 and 4 playable, update existing catalogs, and require both before Mission 5 for new players.

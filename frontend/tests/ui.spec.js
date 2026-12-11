@@ -456,6 +456,46 @@ test("coding lessons guide, save, unlock and reset", async ({ page }) => {
   await noOverflow(page);
 });
 
+test("daily puzzle popup supports retries, one hint, and reopening after completion", async ({ page }) => {
+  await mockGame(page);
+  let hinted = false;
+  let completed = false;
+  await page.route("**/api/daily-puzzle**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const priorCompletion = completed;
+    if (path.endsWith("/hint")) hinted = true;
+    if (path.endsWith("/answer")) completed ||= route.request().postDataJSON().choice === 0;
+    await route.fulfill({ json: {
+      day: "2026-12-10", prompt: "Which event happened first?",
+      choices: ["Opened file", "Closed file"], bonus: false,
+      reward: hinted ? 2 : 5, hint_reward: 2, hint: hinted ? "Sort by timestamp." : null,
+      coins_awarded: completed ? 2 : null, explanation: completed ? "Logs use timestamps." : null,
+      correct: completed && !priorCompletion,
+    } });
+  });
+  await login(page);
+  const trigger = page.getByRole("button", { name: "Daily Puzzle" });
+  await trigger.click();
+  const popup = page.getByRole("dialog", { name: "Daily Puzzle" });
+  await expect(popup).toBeVisible();
+  await expect(page.locator(".workspace")).toHaveCSS("filter", "blur(6px)");
+  await popup.getByRole("radio", { name: "Closed file" }).check();
+  await popup.getByRole("button", { name: "Submit answer" }).click();
+  await expect(popup).toContainText("Incorrect. Try again.");
+  await popup.getByRole("button", { name: "Use hint (2-coin reward)" }).click();
+  await expect(popup).toContainText("Sort by timestamp.");
+  await expect(popup.getByRole("button", { name: /use hint/i })).toHaveCount(0);
+  await popup.getByRole("radio", { name: "Opened file" }).check();
+  await popup.getByRole("button", { name: "Submit answer" }).click();
+  await expect(popup).toContainText("2 coins earned");
+  await popup.getByRole("button", { name: "Close daily puzzle" }).click();
+  await expect(popup).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(popup).toContainText("2 coins earned");
+  await expect(popup.getByRole("button", { name: "Submit answer" })).toHaveCount(0);
+});
+
 test("hint spending lowers rank and refreshes private guidance without revealing coins", async ({ page }) => {
   await mockGame(page, { coding: true, rival: true });
   await login(page);

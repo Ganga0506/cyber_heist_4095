@@ -11,6 +11,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Column,
+    Date,
     DateTime,
     ForeignKey,
     Integer,
@@ -168,6 +169,23 @@ class PuzzleAttempt(Base):
 
     user = relationship("User", back_populates="attempts")
     puzzle = relationship("Puzzle", back_populates="attempts")
+
+
+class DailyPuzzle(Base):
+    __tablename__ = "daily_puzzles"
+
+    day = Column(Date, primary_key=True)
+    content = Column(JSON, nullable=False)
+    reward = Column(Integer, nullable=False)
+
+
+class DailyPuzzleProgress(Base):
+    __tablename__ = "daily_puzzle_progress"
+
+    user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
+    day = Column(Date, ForeignKey("daily_puzzles.day"), primary_key=True)
+    hint_used = Column(Boolean, nullable=False, default=False, server_default=text("0"))
+    coins_awarded = Column(Integer)
 
 
 class HintPurchase(Base):

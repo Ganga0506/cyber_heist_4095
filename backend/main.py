@@ -37,7 +37,8 @@ from seed import DEMO_USERS, init_db, seed
 from database import SessionLocal
 from gameplay import MISSION_COIN_REWARD, accessible_mission, bearer, completed_mission_progress, current_user, router
 from learning import lesson_for
-from economy import challenge, puzzle_reward_totals
+from economy import challenge, daily_reward_totals, puzzle_reward_totals
+from daily_puzzle import router as daily_puzzle_router
 from google_signin import public_origin, router as google_router
 from request_guard import RequestGuard
 from recovery import router as recovery_router
@@ -232,6 +233,7 @@ def leaderboard(
         .subquery()
     )
     puzzle_rewards = puzzle_reward_totals(db).subquery()
+    daily_rewards = daily_reward_totals(db).subquery()
     hint_spending = (
         db.query(HintPurchase.user_id, func.sum(HintPurchase.price).label("coins"))
         .group_by(HintPurchase.user_id)
@@ -239,14 +241,16 @@ def leaderboard(
     )
     net_coins = (func.coalesce(rewards.c.coins, 0)
                  + func.coalesce(puzzle_rewards.c.coins, 0)
+                 + func.coalesce(daily_rewards.c.coins, 0)
                  - func.coalesce(hint_spending.c.coins, 0))
     rows = (
         db.query(User.id.label("user_id"), User.username, solved.label("puzzles_solved"), net_coins.label("net_coins"))
         .outerjoin(best_attempt, best_attempt.c.user_id == User.id)
         .outerjoin(rewards, rewards.c.user_id == User.id)
         .outerjoin(puzzle_rewards, puzzle_rewards.c.user_id == User.id)
+        .outerjoin(daily_rewards, daily_rewards.c.user_id == User.id)
         .outerjoin(hint_spending, hint_spending.c.user_id == User.id)
-        .group_by(User.id, User.username, rewards.c.coins, puzzle_rewards.c.coins, hint_spending.c.coins)
+        .group_by(User.id, User.username, rewards.c.coins, puzzle_rewards.c.coins, daily_rewards.c.coins, hint_spending.c.coins)
         .order_by(net_coins.desc(), solved.desc(), User.username.asc())
         .all()
     )
@@ -274,6 +278,7 @@ def leaderboard(
 
 
 app.include_router(router)
+app.include_router(daily_puzzle_router)
 app.include_router(google_router)
 app.include_router(recovery_router)
 app.include_router(mfa_router)

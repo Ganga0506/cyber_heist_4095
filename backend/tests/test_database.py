@@ -68,6 +68,8 @@ def test_database_creation(tmp_path):
         "puzzle_attempts",
         "lesson_drafts",
         "hint_purchases",
+        "daily_puzzles",
+        "daily_puzzle_progress",
         "user_progress",
     }
     engine.dispose()
