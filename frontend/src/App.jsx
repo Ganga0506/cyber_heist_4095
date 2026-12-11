@@ -239,7 +239,7 @@ export default function App() {
     );
   else if (route === "/")
     page = session ? (
-      <Dashboard missions={missions} progress={progress} loading={loading} />
+      <Dashboard missions={missions} progress={progress} loading={loading} token={token} refresh={refresh} perform={perform} />
     ) : (
       <WelcomePage />
     );

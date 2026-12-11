@@ -282,6 +282,30 @@ starts_and_ends and ticket_logged and (preserve_path or verify_path)`],
       await expect(review.locator("dd")).toHaveCount(2);
       await expect(review.locator("dd").first()).toHaveText(first);
     }
+    await dock.getByRole("link", { name: "World map" }).click();
+    await page.getByRole("button", { name: "Daily Puzzle" }).click();
+    const daily = page.getByRole("dialog", { name: "Daily Puzzle" });
+    const hint = daily.getByRole("button", { name: /Use hint/ });
+    await expect(hint).toBeVisible();
+    const reward = Number((await hint.textContent()).match(/(\d+)-coin/)[1]);
+    const wallet = page.locator(".lobby-account .coin-amount");
+    const previousCoins = Number((await wallet.getAttribute("aria-label")).split(" ")[0]);
+    await hint.click();
+    await expect(daily).toContainText(`${reward} coins for solving`);
+    const choices = daily.getByRole("radio");
+    const choiceCount = await choices.count();
+    const submit = daily.getByRole("button", { name: "Submit answer" });
+    for (let index = 0; index < choiceCount; index += 1) {
+      await choices.nth(index).check();
+      const answered = page.waitForResponse((response) => response.url().endsWith("/api/daily-puzzle/answer"));
+      await submit.click();
+      const { correct } = await (await answered).json();
+      if (correct) break;
+      await expect(daily).toContainText("Incorrect. Try again.");
+    }
+    await expect(daily).toContainText(`Completed today · ${reward} coins earned`);
+    await daily.getByRole("button", { name: "Close daily puzzle" }).click();
+    await expect(wallet).toHaveAttribute("aria-label", `${previousCoins + reward} coins`);
     await dock.getByRole("link", { name: "Leaderboard" }).click();
     await expect(page.getByRole("region", { name: "Your ranking" })).toContainText("You're 1st of 1");
     await expect(page.getByRole("columnheader", { name: /coins/i })).toHaveCount(0);
@@ -301,5 +325,12 @@ starts_and_ends and ticket_logged and (preserve_path or verify_path)`],
       page.getByRole("heading", { name: "Welcome back, agent" }),
     ).toBeVisible();
     await expect(page.getByRole("region", { name: "Answer console" })).toHaveCount(0);
+    await page.getByLabel("Agent username").fill(username);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Enter the operation" }).click();
+    await dock.getByRole("link", { name: "World map" }).click();
+    await page.getByRole("button", { name: "Daily Puzzle" }).click();
+    await expect(daily).toContainText(`Completed today · ${reward} coins earned`);
+    await expect(submit).toHaveCount(0);
   });
 }

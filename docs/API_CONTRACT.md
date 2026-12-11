@@ -328,7 +328,7 @@ operator switch.
 
 Accounts start with 20 coins. First solves award the puzzle's coin reward,
 including solves already on record. Each completed MVP mission also earns a
-10-coin bonus. Every playable puzzle offers three sequential hints:
+10-coin bonus. Every campaign puzzle offers three sequential hints:
 
 | Mission · puzzle | First-solve coins | Hint 1 | Hint 2 | Hint 3 |
 | --- | ---: | ---: | ---: | ---: |
@@ -356,7 +356,7 @@ unfinished earlier coding puzzle, 404 for an unknown puzzle or hint number,
 409 if the mission has not started, the previous hint is unowned, or the
 wallet cannot cover the price, and 422 for invalid path IDs or unexpected
 request fields. The API's request guard may return 429 under rate limits.
-The server ranks by net coins: puzzle rewards plus completed-mission bonuses
+The server ranks by net coins: campaign and daily puzzle rewards plus completed-mission bonuses
 minus the prices recorded for purchased hints, excluding the 20 starting
 coins. Net coins may be zero or negative. Ties break by puzzles solved
 (descending), then username. Neither net coins nor puzzle points appear in
@@ -368,3 +368,28 @@ and the next accessible unsolved puzzle. A solve is recommended only when that
 puzzle's reward alone guarantees passing the next player. Players with no
 solves receive an invitation to solve; a solved #1 receives a stay-on-top
 message.
+
+## Daily Puzzle
+
+Signed-in players share one generated puzzle per UTC date. The backend saves the
+first generated puzzle for each date so its prompt, choices, and reward stay
+consistent across accounts and restarts. Daily rewards count toward wallet and
+ranking totals. Campaign progress and points are tracked separately.
+
+| Method and path | Request body | Result |
+| --- | --- | --- |
+| `GET /api/daily-puzzle` | None | Today's puzzle and the signed-in account's state. |
+| `POST /api/daily-puzzle/hint` | `{ day }` | Reveal the one hint and reduce the potential reward. |
+| `POST /api/daily-puzzle/answer` | `{ day, choice }` | Check the zero-based choice index and award coins on the first correct submission. |
+
+Responses include `day` (YYYY-MM-DD), `prompt`, `choices`, `bonus`, `reward`,
+`hint_reward`, `hint`, `coins_awarded`, and `explanation`. The hint is `null`
+until revealed. `coins_awarded` and `explanation` are `null` until completion.
+POST responses also include `correct`, which is true for the submission that
+first completes the puzzle. Wrong answers can be retried. A completed account's
+record is returned unchanged on subsequent submissions. A stale date returns
+409 so the client can fetch the new puzzle. All three routes require authentication.
+
+Regular days offer 5 coins and bonus days offer 10. A random draw assigns bonus
+days a one-in-five chance. The hint reduces those rewards to 2 and 5 coins,
+respectively.

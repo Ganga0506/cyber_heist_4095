@@ -2,7 +2,7 @@
 
 from sqlalchemy import and_, case, func
 
-from models import Mission, Puzzle, PuzzleAttempt
+from models import DailyPuzzleProgress, Mission, Puzzle, PuzzleAttempt
 
 # Mission order and puzzle order identify each challenge across database seeds.
 CHALLENGES = {
@@ -71,6 +71,13 @@ CHALLENGES = {
 
 def challenge(mission, puzzle):
     return CHALLENGES.get((mission.mission_order, puzzle.puzzle_order), (0, (), ())) if mission.is_mvp else (0, (), ())
+
+
+def daily_reward_totals(db, user_id=None):
+    rewards = db.query(DailyPuzzleProgress.user_id, func.sum(DailyPuzzleProgress.coins_awarded).label("coins"))
+    if user_id is not None:
+        rewards = rewards.filter(DailyPuzzleProgress.user_id == user_id)
+    return rewards.group_by(DailyPuzzleProgress.user_id)
 
 
 def puzzle_reward_totals(db, user_id=None):
