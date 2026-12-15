@@ -1,75 +1,54 @@
 # Cyber Heist
 
-Cyber Heist is a browser-based cybersecurity puzzle game for CSE 4095 Agentic Programming at UConn. Players follow a five-mission route through a fictional city, investigate clues, write small Python expressions or submit answers, and save their progress.
+## Application Name and Purpose
 
-The Silent City has gone quiet, and its emergency archives are sealed in a vault. Relay, the last courier on the route, guides you from district to district to find out what happened. The game uses fictional evidence and simulated systems; it does not connect to or attack real targets.
+**Cyber Heist** is Team 5's browser-based cybersecurity puzzle game for UConn's CSE 4095 Agentic Programming course. Players investigate fictional evidence across five missions, solve answer puzzles and small coding lessons, and save their progress.
 
-## Missions and what they teach
+The Silent City has gone quiet and its emergency archives are sealed in a vault. Relay, the last courier on the route, guides players through its districts to discover what happened. The game uses simulated systems and does not interact with real targets.
 
-New players unlock these missions in order. Each has two puzzles.
+## Main Features
 
-| Mission | Cyber topic | What you do |
+- **Accounts and progress:** Players can register a new account, sign in, and resume saved missions, attempts, coding drafts, and purchased hints. The registration form signs a new player in after account creation.
+- **Story and navigation:** A three-scene prologue, Relay's mission cards and puzzle notes, and a world map connect the five districts. Completion messages show when the next mission unlocks.
+- **Puzzles and hints:** Text puzzles accept written answers. Coding lessons provide an in-browser expression editor with tests, server-saved drafts, and practice resubmission. Every campaign puzzle offers three sequential hints bought with wallet coins.
+- **Daily Puzzle:** Signed-in players can answer one shared multiple-choice puzzle per UTC day. Its optional hint reduces the possible coin reward; daily puzzles do not change campaign progress.
+
+New players unlock these missions in order; each contains two puzzles:
+
+| Mission | Cybersecurity topic | Player task |
 | --- | --- | --- |
-| 1. THE SETUP | Encoding and phishing triage | Decode an intercepted note, then check message headers against a trusted directory. |
-| 2. THE PERIMETER | HTTP routing and request correlation | Trace a request through the gate and match records from two service logs. |
-| 3. THE ENCRYPTION LAYER | Ciphers and integrity checks | Recover a scrambled label, then check a manifest fingerprint against a trusted reference. |
-| 4. INSIDE THE SYSTEM | Binary permissions and least privilege | Read a permission mask, then apply an export access policy. |
-| 5. THE FINAL HEIST | Incident response and evidence correlation | Compare earlier evidence with a vault record, then check the order and reporting of incident-response actions. |
+| 1. THE SETUP | Encoding and phishing triage | Decode an intercepted note and check message headers against a trusted directory. |
+| 2. THE PERIMETER | HTTP routing and request correlation | Trace a request and match records from two service logs. |
+| 3. THE ENCRYPTION LAYER | Ciphers and integrity checks | Recover a scrambled label and check a manifest fingerprint. |
+| 4. INSIDE THE SYSTEM | Binary permissions and least privilege | Read a permission mask and apply an export access policy. |
+| 5. THE FINAL HEIST | Incident response and evidence correlation | Compare earlier evidence with a vault record and check an incident-response timeline. |
 
-## Play and progress
+### Scoring and leaderboard
 
-- Create an account or use a **development-only** demo account. Mission access, puzzle attempts, coding drafts, purchased hints, and progress are saved on the server.
-- Explore the world map. Relay's three-scene prologue appears once per account in that browser and can be replayed from the map. Mission cards and puzzle notes continue the story.
-- Solve answer puzzles through a form. Coding lessons use an in-browser editor with **Run tests**, **Submit code**, **Save draft**, and **Reset to starter expression**. Completed puzzles allow practice resubmission without another reward.
-- Every puzzle has three hints. Buy them in order with wallet coins; viewing a hint you already bought costs nothing. Completing a mission unlocks the next district and shows an unlock message. Finishing the last mission shows campaign completion.
-- The guest welcome page includes a typed Relay terminal. The layout supports desktop and narrow screens and respects reduced-motion settings.
+Accounts start with **20 wallet coins**. A campaign puzzle awards its configured points and coins only on the first correct solve; completing a mission adds a **10-coin bonus once**. Campaign hints cost coins at the price paid, while retrying an owned hint or resubmitting a solved puzzle gives no extra charge or reward. The Daily Puzzle awards coins once per day; using its hint reduces that reward rather than spending wallet coins.
 
-### Coins, points, and the leaderboard
+The leaderboard ranks players internally by **net coins**: first-solve campaign coins plus Daily Puzzle rewards and mission bonuses minus recorded campaign hint prices, excluding the 20 starting coins. Ties break by puzzles solved, then username. Players see ranks, usernames, puzzles solved, and their own rank guidance; the leaderboard does not show coin totals or puzzle points. Wallet coins and points remain visible in personal progress.
 
-Accounts start with **20 wallet coins**. The first correct solve of each puzzle awards its configured points and coins once; completing a mission adds a **10-coin bonus once**. Hint purchases subtract the price actually paid. Repeated correct submissions and repeat hint requests do not create another award or charge.
+## Technologies Used
 
-The leaderboard ranks players internally by **net coins**: first-solve puzzle coins plus mission bonuses minus recorded hint prices, excluding the 20 starting coins. Ties break by puzzles solved (more first), then username (alphabetical). It displays rank, username, and puzzles solved, **not coin totals or puzzle points**. Signed-in players also see their own rank and a server-generated message about moving up, even outside the first 100 entries. Wallet coins and puzzle points remain visible in personal progress.
+- **Frontend:** React, JavaScript, CSS, and Vite.
+- **Backend:** Python and FastAPI.
+- **Database:** SQLite accessed through SQLAlchemy.
+- **Testing:** pytest, Playwright, and the Vite production build.
 
-## Technology and architecture
+The frontend calls FastAPI's `/api` routes. FastAPI checks answers and controls rewards and unlocks; SQLAlchemy reads and writes the SQLite database.
 
-- **Frontend:** React and Vite, with hash routes, shared components, a world map, and a relative `/api` client.
-- **Backend:** FastAPI routes for accounts, missions, coding lessons, hints, and rankings. The server grades answers and controls rewards and unlocks.
-- **Storage:** SQLite through SQLAlchemy. The Python seed refreshes the mission catalog in place and adds fictional demo accounts in development; gameplay records stay in the database.
-- **Checks:** pytest for backend behavior and Playwright for browser flows, plus a Vite production build.
+## Running the Application Locally
 
-```text
-cyber_heist_4095/
-├── start.py, start.cmd        one-command local launchers
-├── backend/
-│   ├── main.py, gameplay.py   API and game rules
-│   ├── learning.py, console_expression.py, economy.py
-│   ├── models.py, seed.py     database models and catalog
-│   └── tests/                 pytest suite
-├── frontend/
-│   ├── src/                   pages, components, story, styles, API client
-│   └── tests/                 Playwright suite
-├── database/                  SQL scripts and schema diagram
-├── docs/                      API, security, and progress notes
-└── deploy/                    example Caddy configuration
-```
-
-**Security highlights:** New local passwords use salted Argon2id hashes; bearer sessions are stored as hashes and expire after eight hours. The server owns grading, coins, and unlocks. Coding lessons use a small validated expression grammar with no file, network, or process access. See the [API contract](docs/API_CONTRACT.md), [console security notes](docs/CONSOLE_SECURITY.md), and [production security checklist](docs/PRODUCTION_SECURITY.md) for details.
-
-## Quick start
-
-Install **Python 3.11+** and **Node.js 20 or 22+ with npm**. From the repository root:
+Install **Python 3.11+** and **Node.js 20 or 22+ with npm**. From the repository root, start both servers with:
 
 ```bash
 python start.py
 ```
 
-On Windows, use `./start.cmd` in a compatible shell or `.\start.cmd` in PowerShell. The launcher creates `backend/.venv`, installs missing dependencies, and starts the API and Vite. Open **http://localhost:5173** to play; **http://127.0.0.1:8000/api/health** checks the API, and **http://127.0.0.1:8000/docs** shows its interactive reference. Press Ctrl+C in the launcher terminal to stop both servers. After changing dependency files, run `python start.py --install`.
+On Windows PowerShell, use `.\start.cmd`. The launcher creates a backend virtual environment, installs missing dependencies, and starts both servers. Open **http://localhost:5173** for the app, **http://127.0.0.1:8000/api/health** for the API health check, and **http://127.0.0.1:8000/docs** for the local API reference. Press Ctrl+C in the launcher terminal to stop the servers. Register a new account from the app's welcome screen.
 
-**Development-only demo login:** `nova.agent` / `dev-only-nova`. These fictional credentials are for local development only; never deploy the demo accounts. You can also register a new account.
-
-### Start each server manually
-
-From `backend` on macOS or Linux:
+To start the servers manually, run these commands from `backend` on macOS or Linux:
 
 ```bash
 python3 -m venv .venv
@@ -79,30 +58,42 @@ python seed.py
 python -m uvicorn main:app --reload
 ```
 
-On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. In another terminal, from `frontend`:
+On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. In a second terminal, run these commands from `frontend`:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Vite serves port 5173 and proxies `/api` to the API on port 8000. Start the API first for gameplay; the frontend reports a connection error if it is unavailable.
+Vite serves port 5173 and proxies `/api` to FastAPI on port 8000. If a port is already in use, stop the existing project launcher before starting another. If dependencies are missing, rerun `python start.py --install` or use the manual installation commands above.
 
-### Reseed or reset local data
+## Sample Data
 
-With the servers stopped, run `python seed.py` from `backend` to create missing tables and demo rows and refresh the current mission and puzzle catalog. This preserves existing accounts and gameplay records; it is **not** a progress reset.
+`backend/seed.py` loads the five-mission, ten-puzzle catalog. In development mode, it also adds fictional demo accounts and sample progress; production startup seeds only the catalog. The Daily Puzzle is generated when requested, not seeded. **Register your own account** to play. Running the seed again refreshes catalog content without resetting existing player records. To start over locally, stop the servers, back up `backend/cyberheist.db` outside the repository, remove the local database file, and run the launcher again.
 
-For a completely fresh **local development** game, first back up `backend/cyberheist.db` outside the repository, then remove that file while the servers are stopped. Start the launcher or run `python seed.py` again to create a new database. This removes local accounts and progress, so keep the backup if you need either. The database file is gitignored. Use a separate `DATABASE_URL` for tests or experiments.
+## Known Limitations
 
-### Troubleshooting
+- The campaign currently has five missions and ten puzzles. Timers, a separate simulated terminal, and a player-facing attempt history are not implemented.
+- Coding lessons accept a restricted expression grammar, not general Python. They support only the lesson inputs, approved functions, local assignments, printing, and limited Boolean comparisons.
+- SQLite serializes writes; classroom-scale load and database contention still need verification on the deployment host.
+- Password accounts do not verify email ownership at registration. Email password recovery requires SMTP configuration and a frontend feature flag; Google sign-in also requires provider configuration.
+- Bearer sessions expire after eight hours and are kept in browser memory. Refreshing the page requires signing in again. The proposed persistent browser-session cookie has not been implemented.
+- The leaderboard lists at most 100 players and deliberately hides coin totals. A signed-in player still receives their own rank outside that list.
 
-- **Address already in use:** The launcher needs ports 8000 and 5173. Check for an existing Cyber Heist server before starting another copy; stop the old launcher with Ctrl+C. Leave unrelated processes alone.
-- **Missing dependencies:** Check Python and Node versions, then rerun `python start.py --install`, or use the manual install commands above.
-- **Playwright browser missing:** From `frontend`, run `npx playwright install chromium` on macOS/Linux. The default on Windows is installed Microsoft Edge. `PLAYWRIGHT_CHANNEL` can select another installed channel.
+## Project Structure
 
-## Running tests
+```text
+backend/     FastAPI routes, game rules, SQLAlchemy models, seed, pytest tests
+frontend/    React pages and components, story data, Playwright tests
+database/    SQL schema, seed script, schema diagram
+docs/        API contract, security notes, development progress
+deploy/      Example Caddy configuration
+start.py     Local launcher (start.cmd on Windows)
+```
 
-Backend tests use disposable SQLite databases, not `backend/cyberheist.db`. From `backend` with the virtual environment active:
+## Running Tests
+
+From `backend`, with the virtual environment active:
 
 ```bash
 python -m pytest
@@ -115,26 +106,27 @@ npm run build
 npm run test:ui
 ```
 
-The backend suite covers API behavior, mission progression, security boundaries, scoring, hints, and account isolation. Playwright checks desktop and 390px mobile layouts, accessibility and story flows, puzzle actions, hints, leaderboard behavior, and full demo journeys. It starts its own Vite server on port 5178 and uses temporary backend databases for live journeys. Set `DEMO_TEST_PYTHON` to the absolute path of the backend Python executable if the journeys cannot find it. To run only the live demo journeys, use `npm run test:ui -- tests/demo-journeys.spec.js`.
+Backend tests use disposable SQLite databases. Playwright checks browser flows at desktop and mobile widths and starts a separate Vite server on port 5178. If Chromium is missing on macOS or Linux, run `npx playwright install chromium` from `frontend`; Windows uses installed Microsoft Edge by default.
 
-## Documentation
+## Documentation links
 
-- [API contract](docs/API_CONTRACT.md) — routes, payloads, scoring, and errors.
-- [Console security](docs/CONSOLE_SECURITY.md) — allowed grammar, limits, and operator drill.
-- [Production security](docs/PRODUCTION_SECURITY.md) — deployment and release checks.
-- [Development progress](docs/DEVELOPMENT_PROGRESS.md) — current status and historical milestones.
-- [Schema diagram](database/schema_diagram.md) and [TODO list](TODO.md) — database relationships and remaining work.
+- [API contract](docs/API_CONTRACT.md)
+- [Console security](docs/CONSOLE_SECURITY.md)
+- [Production security and release checks](docs/PRODUCTION_SECURITY.md)
+- [Development progress](docs/DEVELOPMENT_PROGRESS.md)
+- [Schema diagram](database/schema_diagram.md) and [TODO list](TODO.md)
 
-## Repository and deployment
+## Deployment
 
-This folder is already the Git repository root; `git rev-parse --show-toplevel` shows its location on your machine. Do not run `git init` inside it. Keep `.env` files, SQLite databases, virtual environments, and `node_modules` out of commits.
+- Deployed app: [https://cyberheist4095-production.up.railway.app/](https://cyberheist4095-production.up.railway.app/)
+- Hosting platform: **Railway**
 
-For deployment planning and release verification, use [Production security and release checks](docs/PRODUCTION_SECURITY.md).
+Visitors can open the deployed app and register a new account without local setup. Deployment configuration and release checks are described in [Production security and release checks](docs/PRODUCTION_SECURITY.md).
 
-## Team and course
+## Team and Course
 
-**Team 5 — CSE 4095 Agentic Programming, UConn**
+**Team 5 — CSE 4095 Agentic Programming, University of Connecticut**
 
 - Ganga Nomika Mahesh
 - Eshita Srivastava
-- Sushma Meghana Karri
+- Sushma Karri
